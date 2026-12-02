@@ -33,10 +33,8 @@ removed without renumbering the others.
 
 ### 1.5 Topic / HCS
 
-- `TopicMessageSubmit` (chunked; presumably as for `FileAppend`: one chunk per transaction, split by the enterprise
-  layer) with its receipt (`topicSequenceNumber`, `topicRunningHash`, `topicRunningHashVersion`). Without it,
-  `TopicService.submitMessage` of the enterprise layer cannot be implemented.
-- HIP-991 custom fees on topics (`customFees`, `feeScheduleAuthority`, `feeExemptAuthorities`) — depends on §3.3.
+- HIP-991 custom fees on topics (`customFees`, `feeScheduleAuthority`, `feeExemptAuthorities`) and the custom fee
+  limits of a message submit (`max_custom_fees`) — depends on §3.3.
 
 ### 1.6 Schedule service
 
@@ -124,7 +122,6 @@ fees of a transaction). Missing on the consensus-node side:
 Receipt fields still missing:
 
 - `evmAddress` on `AccountCreateReceipt` (set on the alias / auto-create path).
-- The receipt of `TopicMessageSubmit` (§1.5).
 
 Record fields still missing:
 
@@ -249,7 +246,7 @@ paid queries can be revisited now (ADR-0002).
 
 ## 8. Suggested prioritization
 
-1. **SDK parity:** `TopicMessageSubmit`, the write-side custom fees with
+1. **SDK parity:** the write-side custom fees with
    `TokenFeeScheduleUpdate` (§3.3), the missing receipt and record fields (§3.5).
 2. **Architecture:** the record design (§3.5).
 3. **Modern HIPs:** hooks (HIP-1195), registered nodes (HIP-1137), jumbo transactions (HIP-1300), custom fees on

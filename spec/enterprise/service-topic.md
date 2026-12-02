@@ -7,6 +7,33 @@ and reading them. Messages can be read page by page with `getMessages`, fetched 
 with `subscribe`, which keeps delivering new messages as they reach consensus. A topic without a submit authority is
 public, so anyone may submit messages to it; a topic with an admin authority can be updated or deleted later.
 
+### Large messages
+
+A consensus node accepts a limited number of message bytes per transaction, so `submitMessage` submits a longer
+message in several transactions (chunks). The limit is set per network; `TopicServiceConfig.maxChunkBytes` tells the
+service how many bytes one transaction may carry. Its default of 1024 bytes is the limit of a Hiero consensus node
+unless the network changes it.
+
+`rule:message-chunk-size` `submitMessage` submits a message of at most `maxChunkBytes` bytes in one transaction
+without chunk information. A longer message is cut into chunks of `maxChunkBytes` bytes in order, the last one with
+the rest, and each chunk is submitted in a transaction of its own, numbered from 1 and linked to the first one as
+`TopicMessageSubmitTransaction` describes for chunks. The operator of the session pays for every chunk.
+
+`rule:message-chunks-in-order` The chunks are submitted one after the other: a chunk is submitted only when the one
+before it has reached consensus successfully. The first chunk that fails stops `submitMessage` with a `service-error`;
+the chunks submitted before it stay in the topic, since a message on a topic cannot be removed.
+
+## Design Notes
+
+- **The chunk size is a setting of the service.** Only the enterprise layer splits messages, so the low-level API
+  has no value for it. A Hiero consensus node rejects a longer message with `MESSAGE_SIZE_TOO_LARGE`; its limit is
+  the network property `consensus.message.maxBytesAllowed` (`ConsensusConfig` of `hiero-consensus-node`, default
+  1024), so the default of `maxChunkBytes` matches every network that keeps the default. The setting belongs to the
+  service and not to the `Session`: a service is usually created once (a singleton of a framework integration,
+  configured from the application's properties), a session once per workflow.
+- **No maximum number of chunks.** The V2 SDKs stop at 20 chunks; that is a limit of the SDKs, not of the protocol,
+  and V3 does not adopt it.
+
 ## API Schema
 
 ```
@@ -70,8 +97,9 @@ TopicService {
     // Delete a topic (requires the topic's admin authority)
     @@throws(service-error) void deleteTopic(topicId: Address)
 
-    // Submit a message to a topic
-    @@throws(service-error) TopicMessage submitMessage(topicId: Address, message: bytes)
+    // Submit a message to a topic. A message longer than the service's maxChunkBytes is submitted in several
+    // transactions, one chunk each; if one of them fails, the chunks submitted before it stay in the topic.
+    @@throws(service-error) TopicMessage submitMessage(topicId: Address, @@minSize(1) message: bytes)
     
     @@throws(service-error) Page<TopicMessage> getMessages(topicId: Address)
     
@@ -80,10 +108,22 @@ TopicService {
     @@streaming TopicMessage subscribe(topicId: Address)
 }
 
-// Creates the service for the given session. With a framework integration the service is usually obtained via
-// dependency injection instead.
+// The settings of a TopicService.
+@@finalType
+TopicServiceConfig {
+    // The largest number of message bytes that one transaction carries; a longer message is submitted in chunks of
+    // this size. The default is the limit of a Hiero consensus node; set it if the network has another limit.
+    @@immutable @@default(1024) @@min(1) maxChunkBytes: int32
+}
+
+// Creates the service for the given session, with the default settings. With a framework integration the service is
+// usually obtained via dependency injection instead.
 @@static
 TopicService createService(session: Session)
+
+// Creates the service for the given session with the given settings.
+@@static
+TopicService createService(session: Session, config: TopicServiceConfig)
 ```
 
 ## Default Instances for Testing
@@ -91,11 +131,14 @@ TopicService createService(session: Session)
 ```
 // The parameters of a public topic that cannot be changed: no values.
 instance TopicCreateParams = TopicCreateParams{}
+
+// The default settings of the topic service.
+instance TopicServiceConfig = TopicServiceConfig{}
 ```
 
 ## Testing
 
-Tests of `TopicCreateParams`, `Topic` and `TopicMessage`. The methods of `TopicService` talk to the network and are
+Tests of `TopicCreateParams`, `Topic`, `TopicMessage` and `TopicServiceConfig`. The methods of `TopicService` talk to the network and are
 not unit-tested here. A memo of more UTF-8 bytes than its `@@maxBytes` is rejected with `invalid-argument-error`. Points in time
 have millisecond precision, the precision every target language can hold.
 
@@ -241,6 +284,37 @@ test "a topic message keeps the values it is created with" {
     assertEquals(expected: 7, actual: message.sequenceNumber)
     assertEquals(expected: topicId, actual: message.topicId)
 }
+
+// Source: this spec (`rule:message-chunk-size`); the Hiero consensus node (ConsensusConfig:
+// consensus.message.maxBytesAllowed, defaultValue = "1024") and the V2 SDKs (chunk size 1024 bytes).
+@@testId("the-topic-service-submits-up-to-1024-message-bytes-per-transaction-by-default")
+@@rule("message-chunk-size")
+test "the topic service submits up to 1024 message bytes per transaction by default" {
+    // when
+    let config = TopicServiceConfig{}
+
+    // then
+    assertEquals(expected: 1024, actual: config.maxChunkBytes)
+    assertEquals(expected: config, actual: DEFAULT(TopicServiceConfig))
+}
+
+// Source: this spec (`maxChunkBytes` is set for a network with another limit).
+@@testId("the-topic-service-config-keeps-its-chunk-size")
+test "the topic service config keeps its chunk size" {
+    // when / then
+    assertEquals(expected: 4096, actual: TopicServiceConfig{maxChunkBytes: 4096}.maxChunkBytes)
+    assertEquals(expected: 1, actual: TopicServiceConfig{maxChunkBytes: 1}.maxChunkBytes)
+}
+
+// Source: this spec (a chunk carries at least one byte).
+@@testId("a-chunk-size-below-1-is-rejected")
+test "a chunk size below 1 is rejected" {
+    // when / then
+    @@expectThrows(invalid-argument-error)
+    TopicServiceConfig{maxChunkBytes: 0}
+    @@expectThrows(invalid-argument-error)
+    TopicServiceConfig{maxChunkBytes: -1}
+}
 ```
 
 ## Questions & Comments
@@ -252,8 +326,11 @@ test "a topic message keeps the values it is created with" {
 - Open option: simple single-key convenience overloads taking a `PublicKey` directly could be added later if the
   enterprise layer wants extra ergonomics for the common single-signer case.
 
-- **`submitMessage` and `getAll` cannot be implemented yet.** `consensusnode.transactions` has no `TopicMessageSubmit`
-  transaction (see [`transactions-topics.md`](../consensus-node-client/transactions-topics.md)), and the mirror-node
-  `TopicRepository` has no find-all (see [`mirror-node-topic.md`](../mirror-node-client/mirror-node-topic.md)), so the
-  Java implementation fails for both methods. Should `getAll` stay in the API once there is no Mirror Node endpoint
-  that lists topics?
+- **`getAll` cannot be implemented.** The mirror-node `TopicRepository` has no find-all (see
+  [`mirror-node-topic.md`](../mirror-node-client/mirror-node-topic.md)), so the Java implementation fails for it.
+  Should `getAll` stay in the API once there is no Mirror Node endpoint that lists topics?
+
+- **Which `TopicMessage` does `submitMessage` return for a message of several chunks?** Every chunk has its own
+  `consensusTimestamp` and `sequenceNumber`. The first chunk is the one mirror nodes put the message together under,
+  the last one is the moment the whole message has reached consensus. The Java implementation does not implement
+  `submitMessage` yet. — open

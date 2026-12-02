@@ -50,7 +50,7 @@ enough. Multi-key files require the multi-signature flow: build → `signWithOpe
   of the enterprise layer (`FileService`), which also decides what happens when one of the appends fails. The V2
   SDKs split inside `FileAppendTransaction` (chunk size 4096 bytes, at most 20 chunks); the TCK expects that, so
   its binding splits the contents itself (`chunk` in `tooling/tck/bindings/file-service.md`). The same applies to
-  `TopicMessageSubmit` once it is specified.
+  `TopicMessageSubmitTransaction` (see [`transactions-topics.md`](transactions-topics.md)).
 - The multi-signature flow for multi-key files is the one shown in
   [`transactions-accounts.md`](transactions-accounts.md).
 
