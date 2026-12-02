@@ -102,8 +102,11 @@ removed without renumbering the others.
 
 ### 3.2 Keys
 
-- `Mnemonic` (BIP-39 12 / 24 words and the legacy 22 words; `toStandardEd25519PrivateKey`,
-  `toStandardECDSAsecp256k1PrivateKey`).
+- The derivation paths of mnemonic keys on `NetworkSetting` (`supportsDerivationPaths()`,
+  `ed25519DerivationPath(index)`, `ecdsaDerivationPath(index)`; Hedera: coin type `3030`), as decided by
+  [ADR-0019](adr/0019-derivation-paths-in-the-network-setting.md). The SDK itself derives no keys and has no
+  `Mnemonic` type; an external library does that. Open: whether the Hedera wallets (HashPack, Exodus, …) derive with
+  the same paths as the v2 SDKs.
 - `PublicKey.toEvmAddress()` / `toAccountId()` (open question in [`keys.md`](../spec/base/keys.md)).
 
 ### 3.3 Custom fees (HTS + HIP-991)

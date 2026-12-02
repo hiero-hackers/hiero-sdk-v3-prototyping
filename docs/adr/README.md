@@ -29,3 +29,4 @@ deleted — superseded ADRs link forward to the decision that replaces them.
 | [0016](0016-typed-queries-for-system-files.md) | System files are read by typed queries without a file id | Accepted |
 | [0017](0017-request-types-registered-through-the-spi.md) | Request types are an open type registered through the SPI | Accepted |
 | [0018](0018-account-signs-through-a-transaction-signer.md) | An account signs through a `TransactionSigner`, not a `PrivateKey` | Accepted |
+| [0019](0019-derivation-paths-in-the-network-setting.md) | The network setting provides the derivation paths of mnemonic keys; the SDK derives nothing | Proposed |
