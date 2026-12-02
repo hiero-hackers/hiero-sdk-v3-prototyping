@@ -7,6 +7,10 @@ and reading them. Messages can be read page by page with `getMessages`, fetched 
 with `subscribe`, which keeps delivering new messages as they reach consensus. A topic without a submit authority is
 public, so anyone may submit messages to it; a topic with an admin authority can be updated or deleted later.
 
+The service works with whole messages: a message that was submitted in several chunks is one `TopicMessage`, both
+when it is submitted and when it is read. To work with the single chunks, use the mirror node client
+(`mirrornode.topic`).
+
 ### Large messages
 
 A consensus node accepts a limited number of message bytes per transaction, so `submitMessage` submits a longer
@@ -23,6 +27,21 @@ the rest, and each chunk is submitted in a transaction of its own, numbered from
 before it has reached consensus successfully. The first chunk that fails stops `submitMessage` with a `service-error`;
 the chunks submitted before it stay in the topic, since a message on a topic cannot be removed.
 
+`rule:submitted-message` `submitMessage` returns the `TopicMessage` of the whole message: the topic, the operator of
+the session as payer, the message as it was passed, and the sequence number and the consensus timestamp of the last
+chunk, the moment the whole message has reached consensus. A receipt carries no consensus timestamp, so the service
+takes it from where
+`TopicServiceConfig.consensusTimestampSource` says: from the mirror node (free, but the service waits until the mirror
+node has the last chunk) or from the record of the last chunk (available at once, but a paid query).
+
+`rule:whole-messages-are-read` `getMessages`, `getMessageBySequenceNumber` and `subscribe` put the chunks of a message
+together (the chunks with the same initial transaction id, in the order of their numbers) and return one
+`TopicMessage` per message, with the sequence number and the consensus timestamp of its last chunk. A message is
+complete when all its chunks are present; an incomplete message is never returned. `getMessages` returns a message
+on the page that holds its last chunk. `getMessageBySequenceNumber` returns `null` unless the sequence number is that
+of a message in one transaction or of the last chunk of a complete message. `subscribe` delivers a message as soon as
+its last chunk has reached consensus; a message in one transaction is delivered as soon as it is there.
+
 ## Design Notes
 
 - **The chunk size is a setting of the service.** Only the enterprise layer splits messages, so the low-level API
@@ -31,6 +50,22 @@ the chunks submitted before it stay in the topic, since a message on a topic can
   1024), so the default of `maxChunkBytes` matches every network that keeps the default. The setting belongs to the
   service and not to the `Session`: a service is usually created once (a singleton of a framework integration,
   configured from the application's properties), a session once per workflow.
+- **Whole messages, not chunks.** Chunks are a detail of the transport: a reader usually needs the whole message (half
+  of a JSON or protobuf document is of no use), so every method of the service works with whole messages, as the V2
+  `TopicMessageQuery` does. This costs latency only for a message of several chunks, which `subscribe` delivers when
+  its last chunk arrives; a message in one transaction — every message up to `maxChunkBytes` — is delivered without
+  delay. Who needs the chunks as early as possible uses the mirror node client, which returns chunks with their
+  `chunkInfo`; its subscription over gRPC is not specified yet (`docs/missing-features.md`, section 4).
+- **A `TopicMessage` describes the whole message.** Only `topicId` and the payer are the same for every chunk;
+  `message` is put together from the chunks. The sequence number and the consensus timestamp are those of the last
+  chunk, as in `TopicMessage.ofMany` of the V2 Java SDK. Sequence numbers count every message of the topic, so the
+  chunks of one message need not have consecutive numbers (another submitter may come in between); the sequence
+  numbers of the other chunks are not kept. `TopicMessage.message` is `bytes`, as the message of the protocol and the
+  parameter of `submitMessage`.
+- **Where the consensus timestamp comes from is a setting.** `TopicMessageSubmitReceipt` has no consensus timestamp;
+  the record has it (`TransactionRecordQuery`, a paid query), the mirror node too (free, after a delay). Which one fits
+  is a trade-off of the application, so it is `TopicServiceConfig.consensusTimestampSource`, by default the mirror
+  node, which the enterprise layer reads from anyway.
 - **No maximum number of chunks.** The V2 SDKs stop at 20 chunks; that is a limit of the SDKs, not of the protocol,
   and V3 does not adopt it.
 
@@ -67,12 +102,14 @@ TopicCreateParams {
     @@immutable @@nullable autoRenewAccount: AccountId
 }
 
+// A message of a topic. For a message submitted in several chunks, the sequence number and the consensus timestamp are
+// those of the last chunk.
 @@finalType
 TopicMessage {
-    @@immutable consensusTimestamp: zonedDateTime
-    @@immutable message: string
+    @@immutable consensusTimestamp: zonedDateTime                  // when the (last chunk of the) message reached consensus
+    @@immutable message: bytes                                     // the message
     @@immutable payerAccountId: AccountId
-    @@immutable sequenceNumber: int64
+    @@immutable sequenceNumber: int64                              // the place of the (last chunk of the) message in the topic
     @@immutable topicId: Address
 }
 
@@ -103,9 +140,17 @@ TopicService {
     
     @@throws(service-error) Page<TopicMessage> getMessages(topicId: Address)
     
-    @@throws(service-error) TopicMessage getMessageBySequenceNumber(topicId: Address, sequenceNumber: int64)
+    // The message with the given sequence number: a message in one transaction, or the last chunk of a message in
+    // several chunks; null for any other number.
+    @@throws(service-error) @@nullable TopicMessage getMessageBySequenceNumber(topicId: Address, sequenceNumber: int64)
     
     @@streaming TopicMessage subscribe(topicId: Address)
+}
+
+// Where submitMessage takes the consensus timestamp of a submitted message from; a receipt does not carry it.
+enum ConsensusTimestampSource {
+    MIRROR_NODE, // the last chunk as the mirror node has it: free, but submitMessage waits until the mirror node has it
+    RECORD       // the record of the last chunk from the consensus node: available at once, but a paid query
 }
 
 // The settings of a TopicService.
@@ -114,6 +159,9 @@ TopicServiceConfig {
     // The largest number of message bytes that one transaction carries; a longer message is submitted in chunks of
     // this size. The default is the limit of a Hiero consensus node; set it if the network has another limit.
     @@immutable @@default(1024) @@min(1) maxChunkBytes: int32
+
+    // Where submitMessage takes the consensus timestamp of the submitted message from.
+    @@immutable @@default(MIRROR_NODE) consensusTimestampSource: ConsensusTimestampSource
 }
 
 // Creates the service for the given session, with the default settings. With a framework integration the service is
@@ -274,12 +322,12 @@ test "a topic message keeps the values it is created with" {
     let topicId = DEFAULT(Address)
 
     // when
-    let message = TopicMessage{consensusTimestamp: consensusTimestamp, message: "Hello, Hiero!",
+    let message = TopicMessage{consensusTimestamp: consensusTimestamp, message: utf8(text: "Hello, Hiero!"),
             payerAccountId: payer, sequenceNumber: 7, topicId: topicId}
 
     // then
     assertEquals(expected: consensusTimestamp, actual: message.consensusTimestamp)
-    assertEquals(expected: "Hello, Hiero!", actual: message.message)
+    assertEquals(expected: utf8(text: "Hello, Hiero!"), actual: message.message)
     assertEquals(expected: payer, actual: message.payerAccountId)
     assertEquals(expected: 7, actual: message.sequenceNumber)
     assertEquals(expected: topicId, actual: message.topicId)
@@ -296,6 +344,16 @@ test "the topic service submits up to 1024 message bytes per transaction by defa
     // then
     assertEquals(expected: 1024, actual: config.maxChunkBytes)
     assertEquals(expected: config, actual: DEFAULT(TopicServiceConfig))
+}
+
+// Source: this spec (`rule:submitted-message`: the mirror node is the default source of the consensus timestamp).
+@@testId("the-topic-service-takes-the-consensus-timestamp-from-the-mirror-node-by-default")
+@@rule("submitted-message")
+test "the topic service takes the consensus timestamp from the mirror node by default" {
+    // when / then
+    assertEquals(expected: ConsensusTimestampSource.MIRROR_NODE, actual: TopicServiceConfig{}.consensusTimestampSource)
+    assertEquals(expected: ConsensusTimestampSource.RECORD,
+            actual: TopicServiceConfig{consensusTimestampSource: ConsensusTimestampSource.RECORD}.consensusTimestampSource)
 }
 
 // Source: this spec (`maxChunkBytes` is set for a network with another limit).
@@ -330,7 +388,20 @@ test "a chunk size below 1 is rejected" {
   [`mirror-node-topic.md`](../mirror-node-client/mirror-node-topic.md)), so the Java implementation fails for it.
   Should `getAll` stay in the API once there is no Mirror Node endpoint that lists topics?
 
-- **Which `TopicMessage` does `submitMessage` return for a message of several chunks?** Every chunk has its own
-  `consensusTimestamp` and `sequenceNumber`. The first chunk is the one mirror nodes put the message together under,
-  the last one is the moment the whole message has reached consensus. The Java implementation does not implement
-  `submitMessage` yet. — open
+- **How long does `subscribe` wait for the missing chunks of a message?** A message can stay incomplete for good:
+  `submitMessage` stops at the first chunk that fails, and the chunks before it stay in the topic. `subscribe` never
+  delivers such a message, but it must not keep its chunks forever. After which time (or how many later messages) is
+  an incomplete message dropped — a fixed rule, or a further value of `TopicServiceConfig`? — open
+
+- **`getMessages` has to read beyond a page of the mirror node.** A message whose chunks are spread over two pages of
+  the mirror node needs the chunks of the previous page. Is a page of `getMessages` allowed to hold fewer messages than
+  the page size of the mirror node, and how far back does it read for the first chunks? — open
+
+- **The mirror node client reads a message as text.** `TopicMessage.message` of the mirror node client is a `string`
+  (the UTF-8 text of the message, see the Design Notes of
+  [`mirror-node-topic.md`](../mirror-node-client/mirror-node-topic.md)), while the message of the protocol and of this
+  service are `bytes`. A message that is no valid UTF-8 (a hash, protobuf, CBOR) cannot be read back unchanged
+  through the mirror node client, and so not through `getMessages` either. Should the mirror node client switch to
+  `bytes` as well? — open
+
+- **The Java implementation does not implement `submitMessage` yet.** — open
