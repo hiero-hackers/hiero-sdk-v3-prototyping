@@ -7,12 +7,19 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import org.hiero.common.Page;
+import org.hiero.consensusnode.transactions.ContractFunctionResult;
+import org.hiero.consensusnode.transactions.Record;
+import org.hiero.consensusnode.transactions.contracts.ContractCreateReceipt;
+import org.hiero.consensusnode.transactions.contracts.ContractCreateTransaction;
+import org.hiero.consensusnode.transactions.contracts.ContractExecuteReceipt;
+import org.hiero.consensusnode.transactions.contracts.ContractExecuteTransaction;
 import org.hiero.enterprise.service.ServiceException;
 import org.hiero.enterprise.service.contract.Contract;
 import org.hiero.enterprise.service.contract.ContractCallResult;
 import org.hiero.enterprise.service.contract.ContractCreateParams;
 import org.hiero.enterprise.service.contract.ContractExecuteResult;
 import org.hiero.enterprise.service.contract.SmartContractService;
+import org.hiero.enterprise.service.contract.SmartContractServiceConfig;
 import org.hiero.evm.AbiFunction;
 import org.hiero.evm.AbiTuple;
 import org.hiero.evm.AbiValue;
@@ -23,18 +30,23 @@ import org.hiero.mirrornode.contract.ContractCallRequest;
 import org.jspecify.annotations.Nullable;
 
 /// The `SmartContractService` of a session. Arguments are encoded and results decoded with the ABI types of
-/// `org.hiero.evm`. Calls without a transaction and gas estimates are sent to the Mirror Node. The consensus node
-/// client has no transaction to create a contract or to call one yet, so `createContract…` and `executeFunction` fail
-/// with a `ServiceException` after the arguments have been encoded. The lookups read the Mirror Node.
+/// `org.hiero.evm`. `createContract…` and `executeFunction` execute a `ContractCreateTransaction` resp. a
+/// `ContractExecuteTransaction` with the operator of the session, with the gas of the parameters or the default gas of
+/// the service (rule default-gas of `service-contract.md`). Calls without a transaction, gas estimates and the
+/// lookups are sent to the Mirror Node.
 public final class DefaultSmartContractService extends SmartContractService {
 
     private final DefaultSession session;
 
+    private final SmartContractServiceConfig config;
+
     /// Creates the service of a session.
     ///
     /// @param session the session
-    public DefaultSmartContractService(final DefaultSession session) {
+    /// @param config  the settings of the service
+    public DefaultSmartContractService(final DefaultSession session, final SmartContractServiceConfig config) {
         this.session = Objects.requireNonNull(session, "session must not be null");
+        this.config = Objects.requireNonNull(config, "config must not be null");
     }
 
     @Override
@@ -54,40 +66,58 @@ public final class DefaultSmartContractService extends SmartContractService {
     @Override
     public Contract createContract(final Address fileId, final ContractCreateParams params) {
         Objects.requireNonNull(fileId, "fileId must not be null");
-        return create(params);
+        return create(null, fileId, params);
     }
 
     @Override
     public Contract createContract(final byte[] contents, final ContractCreateParams params) {
         Objects.requireNonNull(contents, "contents must not be null");
-        return create(params);
+        return create(contents, null, params);
     }
 
-    private Contract create(final ContractCreateParams params) {
+    private Contract create(final byte @Nullable [] bytecode, final @Nullable Address bytecodeFileId,
+                            final ContractCreateParams params) {
         Objects.requireNonNull(params, "params must not be null");
-        encode(() -> new AbiTuple(params.constructorArguments()).encode());
-        throw new ServiceException("The consensus node client offers no transaction to create a smart contract", null);
+        final byte[] constructorParameters = encode(() -> new AbiTuple(params.constructorArguments()).encode());
+        final Long gas = params.gas();
+        final ContractCreateReceipt receipt = session.execute(new ContractCreateTransaction(bytecode, bytecodeFileId,
+                gas == null ? config.defaultGas() : gas, constructorParameters, params.initialBalance(),
+                params.adminAuthority(), params.contractMemo(), params.autoRenewPeriod(), params.autoRenewAccount(),
+                params.maxAutomaticTokenAssociations(), null, null, false));
+        return new Contract(receipt.contractId());
     }
 
+    /// Executes the call in a transaction and reads its result from the record of the transaction; the values are
+    /// decoded with the result types of the function.
     @Override
     public ContractExecuteResult executeFunction(final ContractId contractId, final AbiFunction function,
             final AbiValue... arguments) {
         Objects.requireNonNull(contractId, "contractId must not be null");
-        callData(function, arguments);
-        throw new ServiceException("The consensus node client offers no transaction to call a smart contract", null);
+        final byte[] callData = callData(function, arguments);
+        final Record<ContractExecuteReceipt> record = session.executeWithRecord(
+                new ContractExecuteTransaction(contractId, config.defaultGas(), null, callData));
+        final ContractFunctionResult result = record.contractResult();
+        if (result == null) {
+            throw new ServiceException("The record of transaction " + record.transactionId()
+                    + " holds no contract result", null);
+        }
+        return new ContractExecuteResult(decode(function, result.result()), result.result(), result.gasUsed());
     }
 
     @Override
     public ContractCallResult callFunction(final ContractId contractId, final AbiFunction function,
             final AbiValue... arguments) {
         final byte[] result = HexFormat.of().parseHex(strip(mirrorCall(contractId, function, arguments, false)));
-        final List<AbiValue> values;
+        return new ContractCallResult(decode(function, result), result);
+    }
+
+    /// The values of a result, decoded with the result types of the function; none for a function without them.
+    private static List<AbiValue> decode(final AbiFunction function, final byte[] result) {
         try {
-            values = function.outputs().isEmpty() ? List.of() : function.decodeResult(result);
+            return function.outputs().isEmpty() ? List.of() : function.decodeResult(result);
         } catch (final IllegalArgumentException e) {
             throw new ServiceException("The result of " + function.signature() + " cannot be decoded", e);
         }
-        return new ContractCallResult(values, result);
     }
 
     @Override

@@ -138,6 +138,34 @@ class ServiceContractSpecTest {
         assertNotEquals(new Contract(new ContractId(0L, 0L, "", 1002L, null)), contract);
     }
 
+    /// `enterprise.service.contract/the-contract-service-uses-a-gas-of-5000000-by-default`
+    ///
+    /// Source: this spec (`rule:default-gas`); hiero-enterprise-java (ProtocolLayerClientImpl.DEFAULT_GAS = 5_000_000).
+    @Test
+    @DisplayName("the contract service uses a gas of 5,000,000 by default")
+    @Tag("testId:enterprise.service.contract/the-contract-service-uses-a-gas-of-5000000-by-default")
+    @Tag("rule:enterprise.service.contract/default-gas")
+    void theContractServiceUsesAGasOf5000000ByDefault() {
+        // when
+        final SmartContractServiceConfig config = new SmartContractServiceConfig(5_000_000L);
+
+        // then
+        assertEquals(5_000_000L, config.defaultGas());
+        assertEquals(config, defaultSmartContractServiceConfig());
+        assertEquals(300_000L, new SmartContractServiceConfig(300_000L).defaultGas());
+    }
+
+    /// `enterprise.service.contract/a-default-gas-below-1-is-rejected`
+    ///
+    /// Source: this spec (@@min(1) of defaultGas, as of ContractCreateParams.gas).
+    @Test
+    @DisplayName("a default gas below 1 is rejected")
+    @Tag("testId:enterprise.service.contract/a-default-gas-below-1-is-rejected")
+    void aDefaultGasBelow1IsRejected() {
+        // when / then
+        assertThrows(IllegalArgumentException.class, () -> new SmartContractServiceConfig(0L));
+    }
+
     private static ContractCreateParams defaultContractCreateParams() {
         return new ContractCreateParams(List.of(), null, null, null, null, null, null, null);
     }
@@ -164,5 +192,9 @@ class ServiceContractSpecTest {
 
     private static Contract defaultContract() {
         return new Contract(defaultContractId());
+    }
+
+    private static SmartContractServiceConfig defaultSmartContractServiceConfig() {
+        return new SmartContractServiceConfig(5_000_000L);
     }
 }
