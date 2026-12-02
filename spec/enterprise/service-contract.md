@@ -21,6 +21,10 @@ types. Arguments are `AbiValue`s, which know their type (`AbiUint{value: 1000, b
 The values a function returned are decoded with the result types of its `AbiFunction`; a function described without
 result types returns only the raw result.
 
+`rule:default-gas` `executeFunction`, and `createContract` without a `gas` in its `ContractCreateParams`, let the
+transaction use `SmartContractServiceConfig.defaultGas` (by default 5,000,000). Set it with
+`createService(session, config)` if your contracts need more or less.
+
 ## Design Notes
 
 - **The ABI model is the one of `evm`.** Arguments, results and the description of a function are the types of
@@ -29,6 +33,10 @@ result types returns only the raw result.
   [ADR-0015](../../docs/adr/0015-evm-generic-types-in-a-namespace-without-imports.md).
 - **Results are decoded with the result types.** ABI-encoded return data carries no type information, so the values
   can only be decoded if the result types are known; they come from `AbiFunction.outputs`, not from the result.
+- **The default gas is a setting of the service.** Like the chunk size of `TopicServiceConfig`, it belongs to the
+  service, which a framework integration creates once and configures from the application's properties. The default
+  of 5,000,000 is the `DEFAULT_GAS` of Hiero Enterprise Java (`ProtocolLayerClientImpl`), which uses it for contract
+  creations and calls alike.
 - **No `@@oneOf` in the parameters.** Where the bytecode comes from is chosen by the overload of `createContract`, not
   by two exclusive fields of `ContractCreateParams`.
 
@@ -116,10 +124,21 @@ SmartContractService {
     @@throws(service-error) Page<Contract> findAll()
 }
 
-// Creates the service for the given session. With a framework integration the service is usually obtained via
-// dependency injection instead.
+// The settings of a SmartContractService.
+@@finalType
+SmartContractServiceConfig {
+    // The gas of executeFunction, and of createContract when its ContractCreateParams set none.
+    @@immutable @@default(5_000_000) @@min(1) defaultGas: int64
+}
+
+// Creates the service for the given session, with the default settings. With a framework integration the service is
+// usually obtained via dependency injection instead.
 @@static
 SmartContractService createService(session: Session)
+
+// Creates the service for the given session with the given settings.
+@@static
+SmartContractService createService(session: Session, config: SmartContractServiceConfig)
 
 ```
 
@@ -131,11 +150,14 @@ instance ContractCreateParams = ContractCreateParams{}
 
 // A contract addressed by the default contract id.
 instance Contract = Contract{contractId: DEFAULT}
+
+// The default settings of the contract service.
+instance SmartContractServiceConfig = SmartContractServiceConfig{}
 ```
 
 ## Testing
 
-Tests of `ContractCreateParams` and `Contract`. The methods of `SmartContractService` talk to the network and are not
+Tests of `ContractCreateParams`, `Contract` and `SmartContractServiceConfig`. The methods of `SmartContractService` talk to the network and are not
 unit-tested here; the encoding of the arguments and the decoding of the results are tested with the types of `evm`. A
 violation of `@@min` or `@@maxBytes` is rejected with `invalid-argument-error`.
 
@@ -234,6 +256,27 @@ test "contracts with the same contract id are equal" {
     assertNotEquals(unexpected: Contract{contractId: ContractId{shard: 0, realm: 0, num: 1002, checksum: "",
             evmAddress: null}}, actual: contract)
 }
+
+// Source: this spec (`rule:default-gas`); hiero-enterprise-java (ProtocolLayerClientImpl.DEFAULT_GAS = 5_000_000).
+@@testId("the-contract-service-uses-a-gas-of-5000000-by-default")
+@@rule("default-gas")
+test "the contract service uses a gas of 5,000,000 by default" {
+    // when
+    let config = SmartContractServiceConfig{}
+
+    // then
+    assertEquals(expected: 5_000_000, actual: config.defaultGas)
+    assertEquals(expected: config, actual: DEFAULT(SmartContractServiceConfig))
+    assertEquals(expected: 300_000, actual: SmartContractServiceConfig{defaultGas: 300_000}.defaultGas)
+}
+
+// Source: this spec (@@min(1) of defaultGas, as of ContractCreateParams.gas).
+@@testId("a-default-gas-below-1-is-rejected")
+test "a default gas below 1 is rejected" {
+    // when / then
+    @@expectThrows(invalid-argument-error)
+    SmartContractServiceConfig{defaultGas: 0}
+}
 ```
 
 ## Questions & Comments
@@ -245,11 +288,16 @@ test "contracts with the same contract id are equal" {
 
 - **`ContractCreateParams` is not yet aligned with `ContractCreateTransaction`**
   ([`transactions-contracts.md`](../consensus-node-client/transactions-contracts.md)): `gas` is optional with
-  `@@min(1)` (a default chosen by the service) while the transaction requires it with `@@min(0)`. Which default gas
-  the service uses is not specified. The Java implementation does not implement the contract transactions yet, so
-  `createContract…` and `executeFunction` fail after the arguments have been checked.
+  `@@min(1)` (the service's `defaultGas` if absent) while the transaction requires it with `@@min(0)`. Should the
+  transaction also reject a gas of 0? — open
 
-- **`executeFunction` has no gas, no payable amount and no logs.** The service chooses the gas and sends no native
+- **The maximum transaction fee of contract transactions.** The service sends its transactions with the SDK's default
+  maximum fee (2 ℏ on Hedera, `rule:default-max-transaction-fee`). The fee of a contract transaction grows with its
+  gas; Hiero Enterprise Java creates contracts with a maximum fee of 100 ℏ (`DEFAULT_CONTRACT_CREATE_TRANSACTION_FEE`).
+  With 5,000,000 gas a creation may exceed 2 ℏ and fail with `INSUFFICIENT_TX_FEE`. Should
+  `SmartContractServiceConfig` also hold a maximum fee? — open
+
+- **`executeFunction` has no gas, no payable amount and no logs.** The service uses its `defaultGas` and sends no native
   tokens, and `ContractExecuteResult` holds neither the logs nor an error message of a reverted call. Should there be
   an `executeFunction` with options (gas, payable amount), and should the result carry the logs (`ContractLog` of
   `consensusnode.transactions`, decoded with `AbiEvent`)?
