@@ -4,12 +4,14 @@ import static org.hiero.sdk.testing.Testing.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigInteger;
+import java.util.List;
 import java.util.Map;
 import org.hiero.ledger.AccountId;
 import org.hiero.ledger.ConsensusNode;
 import org.hiero.ledger.IpAddress;
 import org.hiero.ledger.MirrorNode;
 import org.hiero.ledger.config.ConfigFactory;
+import org.hiero.ledger.config.DerivationPath;
 import org.hiero.ledger.config.NetworkSetting;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -277,6 +279,68 @@ class HederaSpecTest {
         for (final String ip : keys(TESTNET_NODES())) {
             assertTrue(contains(setting.getConsensusNodes(), new ConsensusNode(IpAddress.fromString(ip), 50211, AccountId.fromString(get(TESTNET_NODES(), ip)))), ip);
         }
+    }
+
+    /// `hedera/the-hedera-settings-provide-the-derivation-paths-with-coin-type-3030`
+    ///
+    /// Source: this spec (`rule:hedera-derivation-paths`); SLIP-44 (coin type 3030 for Hedera HBAR) and the v2 SDKs (Java
+    /// toStandardEd25519PrivateKey and toStandardECDSAsecp256k1PrivateKey, JavaScript HEDERA_PATH and
+    /// SLIP44_ECDSA_HEDERA_PATH, Go, C++).
+    @Test
+    @DisplayName("the Hedera settings provide the derivation paths with coin type 3030")
+    @Tag("testId:hedera/the-hedera-settings-provide-the-derivation-paths-with-coin-type-3030")
+    @Tag("rule:hedera/hedera-derivation-paths")
+    void theHederaSettingsProvideTheDerivationPathsWithCoinType3030() {
+        for (final String identifier : List.of(HederaConstants.HEDERA_MAINNET_IDENTIFIER, HederaConstants.HEDERA_TESTNET_IDENTIFIER)) {
+            // given
+            final NetworkSetting setting = ConfigFactory.getNetworkSetting(identifier);
+
+            // when / then
+            assertTrue(setting.supportsDerivationPaths(), identifier);
+            assertEquals("m/44'/3030'/0'/0'/0'", setting.ed25519DerivationPath(0).toString());
+            assertEquals("m/44'/3030'/0'/0'/5'", setting.ed25519DerivationPath(5).toString());
+            assertEquals("m/44'/3030'/0'/0/0", setting.ecdsaDerivationPath(0).toString());
+            assertEquals("m/44'/3030'/0'/0/5", setting.ecdsaDerivationPath(5).toString());
+        }
+    }
+
+    /// `hedera/the-largest-index-gives-the-last-hedera-derivation-path`
+    ///
+    /// Source: this spec (`rule:hedera-derivation-paths`, the index is at most 2^31 - 1); the Java SDK
+    /// (MnemonicTest.toStandardED25519PrivateKey derives m/44'/3030'/0'/0'/2147483647').
+    @Test
+    @DisplayName("the largest index gives the last Hedera derivation path")
+    @Tag("testId:hedera/the-largest-index-gives-the-last-hedera-derivation-path")
+    @Tag("rule:hedera/hedera-derivation-paths")
+    void theLargestIndexGivesTheLastHederaDerivationPath() {
+        // given
+        final NetworkSetting setting = ConfigFactory.getNetworkSetting(HederaConstants.HEDERA_MAINNET_IDENTIFIER);
+
+        // when
+        final DerivationPath ed25519 = setting.ed25519DerivationPath(2_147_483_647);
+        final DerivationPath ecdsa = setting.ecdsaDerivationPath(2_147_483_647);
+
+        // then
+        assertEquals("m/44'/3030'/0'/0'/2147483647'", ed25519.toString());
+        assertEquals(List.of(2_147_483_692L, 2_147_486_678L, 2_147_483_648L, 2_147_483_648L, 4_294_967_295L), ed25519.toNumbers());
+        assertEquals("m/44'/3030'/0'/0/2147483647", ecdsa.toString());
+        assertEquals(List.of(2_147_483_692L, 2_147_486_678L, 2_147_483_648L, 0L, 2_147_483_647L), ecdsa.toNumbers());
+    }
+
+    /// `hedera/a-negative-index-of-a-hedera-derivation-path-is-rejected`
+    ///
+    /// Source: this spec (the index of a derivation path is at least 0); the Java SDK (MnemonicTest rejects an index
+    /// outside the range of a non-hardened index).
+    @Test
+    @DisplayName("a negative index of a Hedera derivation path is rejected")
+    @Tag("testId:hedera/a-negative-index-of-a-hedera-derivation-path-is-rejected")
+    void aNegativeIndexOfAHederaDerivationPathIsRejected() {
+        // given
+        final NetworkSetting setting = ConfigFactory.getNetworkSetting(HederaConstants.HEDERA_MAINNET_IDENTIFIER);
+
+        // when / then
+        assertThrows(IllegalArgumentException.class, () -> setting.ed25519DerivationPath(-1));
+        assertThrows(IllegalArgumentException.class, () -> setting.ecdsaDerivationPath(-1));
     }
 
     private static Hbar defaultHbar() {

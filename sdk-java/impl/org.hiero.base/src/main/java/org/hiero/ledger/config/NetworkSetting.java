@@ -5,6 +5,7 @@ import java.util.Set;
 import org.hiero.ledger.ConsensusNode;
 import org.hiero.ledger.MirrorNode;
 import org.hiero.ledger.Network;
+import org.hiero.ledger.config.internal.DerivationPaths;
 import org.jspecify.annotations.Nullable;
 
 /// The full configuration to connect to a specific network
@@ -42,6 +43,29 @@ public class NetworkSetting {
     /// Returns the `getMirrorNodes`.
     public Set<MirrorNode> getMirrorNodes() {
         return getMirrorNodes;
+    }
+
+    /// Returns true if the network defines the derivation paths of keys derived from a mnemonic; false by default.
+    public boolean supportsDerivationPaths() {
+        return false;
+    }
+
+    /// The derivation path of the Ed25519 key with the given index: m/44'/{coin type}'/0'/0'/{index}', every level
+    /// hardened. Fails if the network defines no derivation paths (see supportsDerivationPaths()).
+    ///
+    /// @throws UnsupportedOperationException if an unsupported error occurs
+    public DerivationPath ed25519DerivationPath(final int index) {
+        DerivationPaths.checkIndex(index);
+        throw new UnsupportedOperationException("The network setting defines no derivation paths");
+    }
+
+    /// The derivation path of the ECDSA (secp256k1) key with the given index: m/44'/{coin type}'/0'/0/{index}, the last
+    /// two levels not hardened. Fails if the network defines no derivation paths (see supportsDerivationPaths()).
+    ///
+    /// @throws UnsupportedOperationException if an unsupported error occurs
+    public DerivationPath ecdsaDerivationPath(final int index) {
+        DerivationPaths.checkIndex(index);
+        throw new UnsupportedOperationException("The network setting defines no derivation paths");
     }
 
     @Override

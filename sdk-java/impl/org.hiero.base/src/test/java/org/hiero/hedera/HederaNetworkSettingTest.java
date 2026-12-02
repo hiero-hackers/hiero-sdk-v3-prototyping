@@ -77,6 +77,39 @@ class HederaNetworkSettingTest {
         assertThrows(UnsupportedOperationException.class, () -> Objects.requireNonNull(subject.getMirrorNodes()).clear());
     }
 
+    @Test
+    @DisplayName("supportsDerivationPaths() can be called")
+    @Tag("testId:hedera.HederaNetworkSetting/supportsDerivationPaths/call")
+    void shouldCallSupportsDerivationPaths() {
+        create().supportsDerivationPaths();
+    }
+
+    @Test
+    @DisplayName("ed25519DerivationPath(index) can be called and returns a value (only UnsupportedOperationException may occur)")
+    @Tag("testId:hedera.HederaNetworkSetting/ed25519DerivationPath/call")
+    void shouldCallEd25519DerivationPath() throws Exception {
+        try {
+            assertNotNull(create().ed25519DerivationPath(indexValue()));
+        } catch (final Exception e) {
+            if (!(e instanceof UnsupportedOperationException)) {
+                throw e;
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("ecdsaDerivationPath(index) can be called and returns a value (only UnsupportedOperationException may occur)")
+    @Tag("testId:hedera.HederaNetworkSetting/ecdsaDerivationPath/call")
+    void shouldCallEcdsaDerivationPath() throws Exception {
+        try {
+            assertNotNull(create().ecdsaDerivationPath(indexValue()));
+        } catch (final Exception e) {
+            if (!(e instanceof UnsupportedOperationException)) {
+                throw e;
+            }
+        }
+    }
+
     private static Network<?> networkValue() {
         return new Network<>(new byte[] {(byte) 3}, "local", HbarUnit.HBAR);
     }
@@ -91,5 +124,9 @@ class HederaNetworkSettingTest {
 
     private static HederaNetworkSetting create() {
         return new HederaNetworkSetting(networkValue(), getConsensusNodesValue(), getMirrorNodesValue());
+    }
+
+    private static int indexValue() {
+        return 1;
     }
 }

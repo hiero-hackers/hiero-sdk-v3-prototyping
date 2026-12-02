@@ -78,6 +78,39 @@ class NetworkSettingTest {
         assertThrows(UnsupportedOperationException.class, () -> Objects.requireNonNull(subject.getMirrorNodes()).clear());
     }
 
+    @Test
+    @DisplayName("supportsDerivationPaths() can be called")
+    @Tag("testId:ledger.config.NetworkSetting/supportsDerivationPaths/call")
+    void shouldCallSupportsDerivationPaths() {
+        defaultSubject().supportsDerivationPaths();
+    }
+
+    @Test
+    @DisplayName("ed25519DerivationPath(index) can be called and returns a value (only UnsupportedOperationException may occur)")
+    @Tag("testId:ledger.config.NetworkSetting/ed25519DerivationPath/call")
+    void shouldCallEd25519DerivationPath() throws Exception {
+        try {
+            assertNotNull(defaultSubject().ed25519DerivationPath(indexValue()));
+        } catch (final Exception e) {
+            if (!(e instanceof UnsupportedOperationException)) {
+                throw e;
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("ecdsaDerivationPath(index) can be called and returns a value (only UnsupportedOperationException may occur)")
+    @Tag("testId:ledger.config.NetworkSetting/ecdsaDerivationPath/call")
+    void shouldCallEcdsaDerivationPath() throws Exception {
+        try {
+            assertNotNull(defaultSubject().ecdsaDerivationPath(indexValue()));
+        } catch (final Exception e) {
+            if (!(e instanceof UnsupportedOperationException)) {
+                throw e;
+            }
+        }
+    }
+
     private static Network<?> networkValue() {
         return new Network<>(new byte[] {(byte) 3}, "local", HbarUnit.HBAR);
     }
@@ -96,5 +129,9 @@ class NetworkSettingTest {
 
     private static NetworkSetting defaultSubject() {
         return new NetworkSetting(new Network<>(new byte[] {(byte) 3}, "local", HbarUnit.HBAR), Set.of(new ConsensusNode(new IpAddress(new byte[] {(byte) 127, (byte) 0, (byte) 0, (byte) 1}), 35211, new AccountId(0L, 0L, "", 3L, null, null))), Set.of(new MirrorNode("http://127.0.0.1:38081")));
+    }
+
+    private static int indexValue() {
+        return 1;
     }
 }

@@ -1,6 +1,7 @@
 package org.hiero.solo;
 
 import static org.hiero.sdk.testing.Testing.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.hiero.ledger.AccountId;
 import org.hiero.ledger.ConsensusNode;
@@ -50,5 +51,22 @@ class SoloSpecTest {
         assertTrue(contains(setting.getMirrorNodes(), new MirrorNode("http://127.0.0.1:38081/api/v1")));
         assertEquals(1L, length(setting.getConsensusNodes()));
         assertTrue(contains(setting.getConsensusNodes(), new ConsensusNode(IpAddress.fromString("127.0.0.1"), 35211, AccountId.fromString("0.0.3"))));
+    }
+
+    /// `solo/the-solo-setting-supports-no-derivation-paths`
+    ///
+    /// Source: this spec (`rule:solo-no-derivation-paths`).
+    @Test
+    @DisplayName("the Solo setting supports no derivation paths")
+    @Tag("testId:solo/the-solo-setting-supports-no-derivation-paths")
+    @Tag("rule:solo/solo-no-derivation-paths")
+    void theSoloSettingSupportsNoDerivationPaths() {
+        // given
+        final NetworkSetting setting = ConfigFactory.getNetworkSetting(SoloConstants.SOLO_IDENTIFIER);
+
+        // when / then
+        assertFalse(setting.supportsDerivationPaths());
+        assertThrows(UnsupportedOperationException.class, () -> setting.ed25519DerivationPath(0));
+        assertThrows(UnsupportedOperationException.class, () -> setting.ecdsaDerivationPath(0));
     }
 }
