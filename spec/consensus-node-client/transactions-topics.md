@@ -443,8 +443,9 @@ test "a topic message submit transaction keeps its topic and message and has no 
 @@rule("message-chunks")
 test "a topic message submit transaction keeps its chunk" {
     // given
+    let initial = DEFAULT(TransactionId)
     let first = TopicMessageChunk{number: 1, total: 3}
-    let second = TopicMessageChunk{number: 2, total: 3, initialTransactionId: DEFAULT(TransactionId)}
+    let second = TopicMessageChunk{number: 2, total: 3, initialTransactionId: initial}
 
     // when
     let transaction = TopicMessageSubmitTransaction{topicId: DEFAULT(Address), message: SDK_TEST_MESSAGE, chunk: second}
@@ -453,7 +454,7 @@ test "a topic message submit transaction keeps its chunk" {
     assertEquals(expected: second, actual: transaction.chunk)
     assertEquals(expected: 2, actual: second.number)
     assertEquals(expected: 3, actual: second.total)
-    assertEquals(expected: DEFAULT(TransactionId), actual: second.initialTransactionId)
+    assertEquals(expected: initial, actual: second.initialTransactionId)
     assertNull(actual: first.initialTransactionId)
 }
 
