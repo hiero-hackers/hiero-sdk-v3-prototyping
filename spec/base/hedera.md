@@ -53,11 +53,20 @@ and these 14 consensus nodes, each with the gRPC port 50211 (plaintext):
 | `0.0.8` | `35.155.49.147`, `34.106.102.218` |
 | `0.0.9` | `34.133.197.230`, `52.14.252.207` |
 
+`rule:hedera-derivation-paths` Every `HederaNetworkSetting` (mainnet and testnet) supports derivation paths with the
+coin type `3030`, which SLIP-44 registers for Hedera HBAR: `ed25519DerivationPath(i)` is `m/44'/3030'/0'/0'/i'` and
+`ecdsaDerivationPath(i)` is `m/44'/3030'/0'/0/i`. These are the paths that Hedera wallets and the earlier Hedera SDKs
+use, so the same words give the same keys.
+
 ## Design Notes
 
 - **Source of the node addresses.** The consensus nodes of the mainnet and testnet settings are those of the Hiero
   JavaScript SDK (`ClientConstants.ALL_NETWORK_IPS`); a node account with several IP addresses is one node reachable
   under each of them, so it appears once per address in `getConsensusNodes`.
+- **Derivation paths.** No HIP defines them; `rule:hedera-derivation-paths` takes the paths of the v2 SDKs (Java,
+  JavaScript, Go, C++, Swift all use coin type `3030`), see ADR-0019. The example "Deriving a key from a mnemonic" is
+  the first vector of `MnemonicTest.toStandardED25519PrivateKey` and `toStandardECDSAsecp256k1PrivateKey` of the Java
+  SDK (from hashgraph/hedera-sdk-reference#73); the SDK runs no test of it, since it derives nothing itself.
 
 ## API Schema — Abstraction
 
@@ -204,6 +213,34 @@ values TESTNET_NODES: map<string, string> = {
     "52.14.252.207": "0.0.9"
 }
 ```
+
+## Examples
+
+### Deriving a key from a mnemonic
+
+The SDK derives no keys from a mnemonic; a BIP-39 / BIP-32 / SLIP-10 library does, along the path of the network
+setting. With the words
+
+```
+inmate flip alley wear offer often piece magnet surge toddler submit right radio absent pear floor belt raven price
+stove replace reduce plate home
+```
+
+and no passphrase, a correct library derives these keys (raw bytes in hex) on the Hedera mainnet and testnet:
+
+| Path | Private key | Public key |
+|---|---|---|
+| `ed25519DerivationPath(0)`, `m/44'/3030'/0'/0'/0'` | `f8dcc99a1ced1cc59bc2fee161c26ca6d6af657da9aa654da724441343ecd16f` | `2e42c9f5a5cdbde64afa65ce3dbaf013d5f9ff8d177f6ef4eb89fbe8c084ec0d` |
+| `ecdsaDerivationPath(0)`, `m/44'/3030'/0'/0/0` | `0fde7bfd57ae6ec310bdd8b95967d98e8762a2c02da6f694b152cf9860860ab8` | `03b1c064b4d04d52e51f6c8e8bb1bff75d62fa7b1446412d5901d424f6aedd6fd4` |
+
+```
+NetworkSetting setting = getNetworkSetting(HEDERA_MAINNET_IDENTIFIER)
+DerivationPath path = setting.ed25519DerivationPath(0)
+bytes rawKey = deriveSlip10Ed25519(seedFromMnemonic(words, ""), path.toString()) // external library
+PrivateKey key = createPrivateKey(KeyAlgorithm.ED25519, rawKey)
+```
+
+Use these values to check that the library derives the keys that Hedera wallets derive.
 
 ## Testing
 
@@ -412,6 +449,59 @@ test "the testnet setting has the Hedera testnet, its mirror node and its consen
                 account: ledger.AccountId.fromString(value: TESTNET_NODES[ip])}), message: ip)
     }
 }
+
+// Source: this spec (`rule:hedera-derivation-paths`); SLIP-44 (coin type 3030 for Hedera HBAR) and the v2 SDKs (Java
+// toStandardEd25519PrivateKey and toStandardECDSAsecp256k1PrivateKey, JavaScript HEDERA_PATH and
+// SLIP44_ECDSA_HEDERA_PATH, Go, C++).
+@@testId("the-hedera-settings-provide-the-derivation-paths-with-coin-type-3030")
+@@rule("hedera-derivation-paths")
+test "the Hedera settings provide the derivation paths with coin type 3030" {
+    for identifier in [HEDERA_MAINNET_IDENTIFIER, HEDERA_TESTNET_IDENTIFIER] {
+        // given
+        let setting = ledger.config.getNetworkSetting(identifier: identifier)
+
+        // when / then
+        assertTrue(condition: setting.supportsDerivationPaths(), message: identifier)
+        assertEquals(expected: "m/44'/3030'/0'/0'/0'", actual: setting.ed25519DerivationPath(index: 0).toString())
+        assertEquals(expected: "m/44'/3030'/0'/0'/5'", actual: setting.ed25519DerivationPath(index: 5).toString())
+        assertEquals(expected: "m/44'/3030'/0'/0/0", actual: setting.ecdsaDerivationPath(index: 0).toString())
+        assertEquals(expected: "m/44'/3030'/0'/0/5", actual: setting.ecdsaDerivationPath(index: 5).toString())
+    }
+}
+
+// Source: this spec (`rule:hedera-derivation-paths`, the index is at most 2^31 - 1); the Java SDK
+// (MnemonicTest.toStandardED25519PrivateKey derives m/44'/3030'/0'/0'/2147483647').
+@@testId("the-largest-index-gives-the-last-hedera-derivation-path")
+@@rule("hedera-derivation-paths")
+test "the largest index gives the last Hedera derivation path" {
+    // given
+    let setting = ledger.config.getNetworkSetting(identifier: HEDERA_MAINNET_IDENTIFIER)
+
+    // when
+    let ed25519 = setting.ed25519DerivationPath(index: 2_147_483_647)
+    let ecdsa = setting.ecdsaDerivationPath(index: 2_147_483_647)
+
+    // then
+    assertEquals(expected: "m/44'/3030'/0'/0'/2147483647'", actual: ed25519.toString())
+    assertEquals(expected: [2_147_483_692, 2_147_486_678, 2_147_483_648, 2_147_483_648, 4_294_967_295],
+            actual: ed25519.toNumbers())
+    assertEquals(expected: "m/44'/3030'/0'/0/2147483647", actual: ecdsa.toString())
+    assertEquals(expected: [2_147_483_692, 2_147_486_678, 2_147_483_648, 0, 2_147_483_647], actual: ecdsa.toNumbers())
+}
+
+// Source: this spec (the index of a derivation path is at least 0); the Java SDK (MnemonicTest rejects an index
+// outside the range of a non-hardened index).
+@@testId("a-negative-index-of-a-hedera-derivation-path-is-rejected")
+test "a negative index of a Hedera derivation path is rejected" {
+    // given
+    let setting = ledger.config.getNetworkSetting(identifier: HEDERA_MAINNET_IDENTIFIER)
+
+    // when / then
+    @@expectThrows(invalid-argument-error)
+    setting.ed25519DerivationPath(index: -1)
+    @@expectThrows(invalid-argument-error)
+    setting.ecdsaDerivationPath(index: -1)
+}
 ```
 
 ## Questions & Comments
@@ -419,3 +509,6 @@ test "the testnet setting has the Hedera testnet, its mirror node and its consen
   `rule:hedera-testnet-setting` are a snapshot; the address book of a network changes. Should a client update them at
   runtime (from the address book file or the `/network/nodes` endpoint of the mirror node), and who updates the
   snapshot in the specs? — open
+- **Derivation paths of the Hedera wallets.** `rule:hedera-derivation-paths` takes the paths of the earlier Hedera
+  SDKs. Whether the Hedera wallets (HashPack, Exodus, …) derive with the same paths is not verified yet; a wallet that
+  uses another path gives other keys for the same words. — open

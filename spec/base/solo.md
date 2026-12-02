@@ -10,6 +10,16 @@ development and testing). Use `SOLO_IDENTIFIER` to look up the network setting o
 `http://127.0.0.1:38081/api/v1` and one consensus node, `127.0.0.1` with the gRPC port 35211 and the node account
 `0.0.3`.
 
+`rule:solo-no-derivation-paths` A `SoloNetworkSetting` supports no derivation paths: Solo runs a Hiero network that
+has no coin type of its own, so `supportsDerivationPaths()` returns false and `ed25519DerivationPath` and
+`ecdsaDerivationPath` fail with an `unsupported-error`.
+
+## Design Notes
+
+- **No derivation paths for Solo.** Solo is a Hiero network, not a Hedera one, and has no SLIP-44 coin type; giving it
+  the Hedera paths (coin type `3030`) would declare it to be Hedera (ADR-0019). A wallet tested against Solo takes the
+  paths from a Hedera setting or builds its own `DerivationPath`.
+
 ## API Schema — Abstraction
 
 ```
@@ -54,6 +64,21 @@ test "the Solo setting has the local network, its mirror node and its consensus 
     assertTrue(condition: contains(value: setting.getConsensusNodes, element: ledger.ConsensusNode{
             ip: ledger.IpAddress.fromString(value: "127.0.0.1"), port: 35211,
             account: ledger.AccountId.fromString(value: "0.0.3")}))
+}
+
+// Source: this spec (`rule:solo-no-derivation-paths`).
+@@testId("the-solo-setting-supports-no-derivation-paths")
+@@rule("solo-no-derivation-paths")
+test "the Solo setting supports no derivation paths" {
+    // given
+    let setting = ledger.config.getNetworkSetting(identifier: SOLO_IDENTIFIER)
+
+    // when / then
+    assertFalse(condition: setting.supportsDerivationPaths())
+    @@expectThrows(unsupported-error)
+    setting.ed25519DerivationPath(index: 0)
+    @@expectThrows(unsupported-error)
+    setting.ecdsaDerivationPath(index: 0)
 }
 ```
 
