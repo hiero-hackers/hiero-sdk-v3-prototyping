@@ -17,8 +17,12 @@ Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.
   (ADR-0004). A key without key material (the empty key list of an immutable topic) is `null` resp. left out.
 - **The custom fees of a topic are flattened.** `custom_fees.fixed_fees` is `Topic.fixedFees`,
   `custom_fees.created_timestamp` is `Topic.customFeesCreatedTimestamp`.
-- **`TopicMessage.message` is text.** The REST API returns the message Base64-encoded (or as UTF-8 text with
-  `encoding=utf-8`); `message` holds the UTF-8 text of the message in both cases.
+- **`TopicMessage.message` is bytes.** A message is any sequence of bytes. The REST API returns it Base64-encoded;
+  `message` holds the decoded bytes, unchanged. A message in several chunks is cut at byte boundaries, so a chunk
+  need not be valid UTF-8 even when the whole message is text.
+- **No `encoding` parameter.** With `encoding=utf-8`, `GET /topics/{topicId}/messages` returns the message as UTF-8
+  text, which loses every message (and every chunk) that is no valid UTF-8. The SDK always requests the default,
+  Base64, so `getMessages` has no `encoding` parameter.
 - **The nonce and the scheduled flag of a chunk are on `ChunkInfo`.** `chunk_info.initial_transaction_id` is an object
   with `account_id`, `transaction_valid_start`, `nonce` and `scheduled`; the first two (and the nonce) make up
   `initialTransactionId`, `nonce` and `scheduled` are also `ChunkInfo.nonce` and `ChunkInfo.scheduled`. An absent
@@ -66,7 +70,7 @@ ChunkInfo {
 TopicMessage {
     @@immutable @@nullable chunkInfo: ChunkInfo
     @@immutable consensusTimestamp: zonedDateTime
-    @@immutable message: string
+    @@immutable message: bytes                          // the message, or the part of it that this chunk carries
     @@immutable payerAccountId: AccountId
     @@immutable runningHash: bytes
     @@immutable runningHashVersion: int32
@@ -83,11 +87,10 @@ abstraction TopicRepository {
     @@async @@throws(mirror-node-error)
     Page<TopicMessage> getMessages(topicId: Address)
 
-    // The messages of a topic, filtered by sequence number and consensus time. `encoding` is the encoding in which the
-    // mirror node returns the messages ("base64" or "utf-8"). Maps to GET /api/v1/topics/{topicId}/messages.
+    // The messages of a topic, filtered by sequence number and consensus time. Maps to
+    // GET /api/v1/topics/{topicId}/messages.
     @@async @@throws(mirror-node-error)
-    Page<TopicMessage> getMessages(topicId: Address, @@nullable encoding: string,
-            @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order,
+    Page<TopicMessage> getMessages(topicId: Address, @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order,
             @@nullable @@min(0) sequenceNumber: int64, timestamp: list<string>)
 
     // The message of a topic with the given sequence number.
@@ -165,7 +168,7 @@ test "a topic message keeps its consensus timestamp, payer, running hash and seq
             scheduled: false}
 
     // when
-    let message = TopicMessage{chunkInfo: chunk, consensusTimestamp: consensus, message: "message",
+    let message = TopicMessage{chunkInfo: chunk, consensusTimestamp: consensus, message: utf8(text: "message"),
             payerAccountId: AccountId.fromString(value: "0.0.6105114"), runningHash: runningHash,
             runningHashVersion: 3, sequenceNumber: 3, topicId: Address.fromString(address: "0.0.9411905")}
 
@@ -178,6 +181,7 @@ test "a topic message keeps its consensus timestamp, payer, running hash and seq
     assertEquals(expected: 3, actual: message.sequenceNumber)
     assertEquals(expected: Address.fromString(address: "0.0.9411905"), actual: message.topicId)
     assertEquals(expected: chunk, actual: message.chunkInfo)
+    assertEquals(expected: utf8(text: "message"), actual: message.message)
 }
 
 // Source: this spec (`chunkInfo` is nullable: only a message submitted in several chunks carries it; a topic message is
@@ -191,10 +195,10 @@ test "a topic message submitted in one piece has no chunk info" {
 
     // when
     let message = TopicMessage{consensusTimestamp: toZonedDateTime(text: "2026-07-03T10:47:54.960Z"),
-            message: "message", payerAccountId: payer, runningHash: runningHash, runningHashVersion: 3,
+            message: utf8(text: "message"), payerAccountId: payer, runningHash: runningHash, runningHashVersion: 3,
             sequenceNumber: 1, topicId: topic}
     let later = TopicMessage{consensusTimestamp: toZonedDateTime(text: "2026-07-03T10:47:54.961Z"),
-            message: "message", payerAccountId: payer, runningHash: runningHash, runningHashVersion: 3,
+            message: utf8(text: "message"), payerAccountId: payer, runningHash: runningHash, runningHashVersion: 3,
             sequenceNumber: 1, topicId: topic}
 
     // then
@@ -204,9 +208,6 @@ test "a topic message submitted in one piece has no chunk info" {
 ```
 
 ## Questions & Comments
-
-- **`TopicMessage.message` is a `string`**, but a message can be arbitrary bytes. The Java implementation decodes the
-  Base64 message of the REST API as UTF-8 text, which garbles a binary message. Should it be `bytes`?
 
 - **`TopicRepository` has no find-all.** The other repositories with entities have a `findAll()` (or a comparable
   list method), but `TopicRepository` can only look up a topic by id. The Mirror Node REST API has no `GET /topics`

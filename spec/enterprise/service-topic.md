@@ -396,12 +396,3 @@ test "a chunk size below 1 is rejected" {
 - **`getMessages` has to read beyond a page of the mirror node.** A message whose chunks are spread over two pages of
   the mirror node needs the chunks of the previous page. Is a page of `getMessages` allowed to hold fewer messages than
   the page size of the mirror node, and how far back does it read for the first chunks? — open
-
-- **The mirror node client reads a message as text.** `TopicMessage.message` of the mirror node client is a `string`
-  (the UTF-8 text of the message, see the Design Notes of
-  [`mirror-node-topic.md`](../mirror-node-client/mirror-node-topic.md)), while the message of the protocol and of this
-  service are `bytes`. A message that is no valid UTF-8 (a hash, protobuf, CBOR) cannot be read back unchanged
-  through the mirror node client, and so not through `getMessages` either. Chunks make this worse: a message is cut
-  into chunks at byte boundaries, so a chunk may end inside a UTF-8 character, which the mirror node client cannot
-  decode — then even a text message is read back damaged. Should the mirror node client switch to `bytes` as well?
-  — open

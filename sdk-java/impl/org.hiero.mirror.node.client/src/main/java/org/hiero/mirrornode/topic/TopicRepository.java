@@ -20,11 +20,11 @@ public interface TopicRepository {
     /// The returned stage completes exceptionally with `MirrorNodeException` if the operation fails.
     CompletionStage<Page<TopicMessage>> getMessages(final Address topicId);
 
-    /// The messages of a topic, filtered by sequence number and consensus time. `encoding` is the encoding in which the
-    /// mirror node returns the messages ("base64" or "utf-8"). Maps to GET /api/v1/topics/{topicId}/messages.
+    /// The messages of a topic, filtered by sequence number and consensus time. Maps to
+    /// GET /api/v1/topics/{topicId}/messages.
     ///
     /// The returned stage completes exceptionally with `MirrorNodeException` if the operation fails.
-    CompletionStage<Page<TopicMessage>> getMessages(final Address topicId, final @Nullable String encoding, final @Nullable Integer limit, final @Nullable Order order, final @Nullable Long sequenceNumber, final List<String> timestamp);
+    CompletionStage<Page<TopicMessage>> getMessages(final Address topicId, final @Nullable Integer limit, final @Nullable Order order, final @Nullable Long sequenceNumber, final List<String> timestamp);
 
     /// The message of a topic with the given sequence number.
     /// Maps to GET /api/v1/topics/{topicId}/messages/{sequenceNumber}.

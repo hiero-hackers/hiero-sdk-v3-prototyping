@@ -81,7 +81,7 @@ class MirrorNodeTopicSpecTest {
         final ChunkInfo chunk = new ChunkInfo(defaultTransactionId(), 0, 3, 14, false);
 
         // when
-        final TopicMessage message = new TopicMessage(chunk, consensus, "message", AccountId.fromString("0.0.6105114"), runningHash, 3, 3L, Address.fromString("0.0.9411905"));
+        final TopicMessage message = new TopicMessage(chunk, consensus, utf8("message"), AccountId.fromString("0.0.6105114"), runningHash, 3, 3L, Address.fromString("0.0.9411905"));
 
         // then
         assertEquals(toZonedDateTime("2026-07-03T10:47:54.960Z"), message.consensusTimestamp());
@@ -92,6 +92,7 @@ class MirrorNodeTopicSpecTest {
         assertEquals(3L, message.sequenceNumber());
         assertEquals(Address.fromString("0.0.9411905"), message.topicId());
         assertEquals(chunk, message.chunkInfo());
+        assertEquals(utf8("message"), message.message());
     }
 
     /// `mirrornode.topic/a-topic-message-submitted-in-one-piece-has-no-chunk-info`
@@ -108,8 +109,8 @@ class MirrorNodeTopicSpecTest {
         final byte[] runningHash = base64("qAIp0612V63kRt90Jwnmg3TmOn9WYZ50hzqGeiAACy569p0XYSEzqp5u6b1e4Nmd");
 
         // when
-        final TopicMessage message = new TopicMessage(null, toZonedDateTime("2026-07-03T10:47:54.960Z"), "message", payer, runningHash, 3, 1L, topic);
-        final TopicMessage later = new TopicMessage(null, toZonedDateTime("2026-07-03T10:47:54.961Z"), "message", payer, runningHash, 3, 1L, topic);
+        final TopicMessage message = new TopicMessage(null, toZonedDateTime("2026-07-03T10:47:54.960Z"), utf8("message"), payer, runningHash, 3, 1L, topic);
+        final TopicMessage later = new TopicMessage(null, toZonedDateTime("2026-07-03T10:47:54.961Z"), utf8("message"), payer, runningHash, 3, 1L, topic);
 
         // then
         assertNull(message.chunkInfo());

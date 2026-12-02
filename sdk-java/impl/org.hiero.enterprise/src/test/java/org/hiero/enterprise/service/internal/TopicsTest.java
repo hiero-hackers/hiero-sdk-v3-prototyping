@@ -106,6 +106,24 @@ class TopicsTest {
         assertNull(Topics.toWholeMessage(topics, last));
     }
 
+    @Test
+    @DisplayName("chunks cut inside a UTF-8 character are put together into the original bytes")
+    @Tag("testId:impl/topics/chunks-cut-inside-a-utf-8-character-are-put-together-unchanged")
+    @Tag("rule:enterprise.service.topic/whole-messages-are-read")
+    void chunksCutInsideAUtf8CharacterArePutTogetherUnchanged() {
+        // given: "ä" is C3 A4 in UTF-8, cut between its two bytes
+        final FakeTopics topics = new FakeTopics();
+        topics.add(7, chunk(FIRST, 1, 2), new byte[] {0x61, (byte) 0xC3});
+        final var last = topics.add(8, chunk(FIRST, 2, 2), new byte[] {(byte) 0xA4, 0x62});
+
+        // when
+        final TopicMessage message = Topics.toWholeMessage(topics, last);
+
+        // then
+        assertNotNull(message);
+        assertArrayEquals("aäb".getBytes(StandardCharsets.UTF_8), message.message());
+    }
+
     private static ChunkInfo chunk(final TransactionId initial, final int number, final int total) {
         return new ChunkInfo(initial, 0, number, total, false);
     }
@@ -117,8 +135,13 @@ class TopicsTest {
 
         org.hiero.mirrornode.topic.TopicMessage add(final long sequenceNumber, final @Nullable ChunkInfo chunk,
                                                     final String text) {
+            return add(sequenceNumber, chunk, text.getBytes(StandardCharsets.UTF_8));
+        }
+
+        org.hiero.mirrornode.topic.TopicMessage add(final long sequenceNumber, final @Nullable ChunkInfo chunk,
+                                                    final byte[] bytes) {
             final org.hiero.mirrornode.topic.TopicMessage message = new org.hiero.mirrornode.topic.TopicMessage(chunk,
-                    START.plusSeconds(sequenceNumber), text, PAYER, new byte[48], 3, sequenceNumber, TOPIC);
+                    START.plusSeconds(sequenceNumber), bytes, PAYER, new byte[48], 3, sequenceNumber, TOPIC);
             messages.put(sequenceNumber, message);
             return message;
         }
@@ -141,7 +164,7 @@ class TopicsTest {
 
         @Override
         public CompletionStage<Page<org.hiero.mirrornode.topic.TopicMessage>> getMessages(final Address topicId,
-                final @Nullable String encoding, final @Nullable Integer limit, final @Nullable Order order,
+                final @Nullable Integer limit, final @Nullable Order order,
                 final @Nullable Long sequenceNumber, final List<String> timestamp) {
             throw new UnsupportedOperationException();
         }

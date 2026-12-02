@@ -1,7 +1,6 @@
 package org.hiero.enterprise.service.internal;
 
 import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.time.ZonedDateTime;
 import org.hiero.enterprise.service.topic.Topic;
 import org.hiero.enterprise.service.topic.TopicMessage;
@@ -32,8 +31,6 @@ public final class Topics {
     /// several chunks is put together with the chunks before it, which are read from the Mirror Node by their
     /// sequence numbers, going back no further than the valid start of the first chunk. Any other chunk, and a last
     /// chunk whose earlier chunks are not all found, ends no whole message.
-    ///
-    /// The Mirror Node client returns a message as UTF-8 text; it is converted back into its UTF-8 bytes.
     ///
     /// @param topics  the topic repository of the Mirror Node, which reads the earlier chunks
     /// @param message the message (or chunk) of the Mirror Node
@@ -85,7 +82,7 @@ public final class Topics {
     }
 
     private static byte[] bytes(final org.hiero.mirrornode.topic.TopicMessage message) {
-        return message.message().getBytes(StandardCharsets.UTF_8);
+        return message.message();
     }
 
     private static boolean sameTransaction(final TransactionId a, final TransactionId b) {
