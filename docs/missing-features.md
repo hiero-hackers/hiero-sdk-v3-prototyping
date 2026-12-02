@@ -25,18 +25,9 @@ removed without renumbering the others.
   ([ADR-0004](adr/0004-authority-authorization-sum-type.md)).
 - The pending airdrops of a `TokenAirdrop` record (`new_pending_airdrops`) — part of the record design question
   (§3.5).
-- `TokenRejectFlow` — v2 convenience that rejects tokens and dissociates them in one call (two transactions); a
-  candidate for `enterprise.service.*` rather than `consensusnode.*`.
-
-### 1.3 File service
-
-- Whether the spec states a maximum size of the contents of one `FileAppendTransaction` (chunking itself is decided:
-  one transaction, split by the enterprise `FileService`).
 
 ### 1.4 Smart contract service
 
-- `ContractCreateFlow` (upload the bytecode to a file, create, delete the file) and `EthereumFlow` (move call data that
-  is too large into a file) — candidates for `enterprise.service.contract` rather than `consensusnode.*`.
 - The hooks of HIP-1195 on `ContractCreate` / `ContractUpdate` (§1.7).
 - `TransactionRecord.ethereum_hash` of an `EthereumTransaction` — a type-specific record attribute (§3.5).
 
@@ -60,8 +51,6 @@ removed without renumbering the others.
 
 ### 1.8 Queries
 
-- `AccountInfoFlow` — v2 convenience that verifies a signature (or a signed transaction) with the key from
-  `AccountInfoQuery`; like `TokenRejectFlow`, a candidate for `enterprise.service.*`.
 - **Open design decision — `GetBySolidityID`** (Solidity/EVM address → entity id). Largely covered by the typed EVM
   addresses of [`base/ledger.md`](../spec/base/ledger.md) and mirror-node resolution. Is there a flow that needs a
   consensus-node-side lookup? If not, it stays omitted; if yes, it is a read query in `consensusnode.queries`.
@@ -191,6 +180,16 @@ parameterised over a type-specific part (e.g. `Record<$$Receipt, $$Extras>`) for
 | **TokenService**: custom fees, pause / unpause, freeze / unfreeze, KYC, wipe, fee-schedule update, NFT updates, airdrop / claim / cancel / reject | missing |
 | **AccountService**: `transferHbar()`, auto account creation via a transfer | missing |
 | **SmartContractService**: update / delete, Ethereum transactions | missing |
+
+**The flows of v2.** A v2 `*Flow` combines several transactions or queries into one call. V3 has no flows in
+`consensusnode.*`; every one of them belongs to the enterprise layer:
+
+| v2 flow | What it does | Enterprise counterpart |
+| --- | --- | --- |
+| `ContractCreateFlow` | uploads the bytecode to a file, creates the contract, deletes the file | `SmartContractService.createContract(contents: bytes, …)` |
+| `EthereumFlow` | moves call data that is too large for the transaction into a file | missing (**SmartContractService**: Ethereum transactions) |
+| `TokenRejectFlow` | rejects tokens / NFTs and dissociates them in one call (two transactions) | missing (`TokenService` / `NftService` have `dissociate…`, no reject) |
+| `AccountInfoFlow` | verifies a signature (or a signed transaction) with the key from `AccountInfoQuery` | missing |
 
 Open in the `## Questions & Comments` of [`service.md`](../spec/enterprise/service.md): cross-process propagation of
 the consistency token (`exportConsistencyToken` / `importConsistencyToken`), a dedicated `consistency-timeout-error`,
