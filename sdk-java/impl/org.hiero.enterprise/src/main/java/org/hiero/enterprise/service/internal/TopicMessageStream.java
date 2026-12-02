@@ -17,8 +17,11 @@ import org.hiero.ledger.Address;
 import org.hiero.sdk.common.HieroStream;
 
 /// The live messages of a topic, read by polling the Mirror Node. Every poll reads the messages of the topic and
-/// delivers those with a sequence number above the last delivered one, in the order of their sequence numbers. The
-/// stream never ends by itself; `close()` ends it. A failing read of the Mirror Node is a terminal error.
+/// delivers the whole messages whose (last) sequence number is above the last delivered one, in the order of their
+/// sequence numbers (rule whole-messages-are-read of `service-topic.md`). A chunk that does not end a message is
+/// not delivered; its message is delivered once a poll finds its last chunk. The stream keeps no chunks between
+/// polls, so an incomplete message costs nothing but its rereading. The stream never ends by itself; `close()` ends
+/// it. A failing read of the Mirror Node is a terminal error.
 public final class TopicMessageStream implements HieroStream<TopicMessage> {
 
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(1);
@@ -80,7 +83,8 @@ public final class TopicMessageStream implements HieroStream<TopicMessage> {
         final List<TopicMessage> found = new ArrayList<>();
         while (true) {
             page.data().stream().filter(message -> message.sequenceNumber() > after)
-                    .map(Topics::toMessage).forEach(found::add);
+                    .map(message -> Topics.toWholeMessage(session.mirrorNode().topic(), message))
+                    .filter(Objects::nonNull).forEach(found::add);
             if (!page.hasNext() || closed) {
                 break;
             }

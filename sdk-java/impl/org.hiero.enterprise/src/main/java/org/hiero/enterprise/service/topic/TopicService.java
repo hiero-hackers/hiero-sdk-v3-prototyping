@@ -59,7 +59,8 @@ public class TopicService {
         throw Unbound.error("TopicService", "TopicFactory");
     }
 
-    /// Submit a message to a topic
+    /// Submit a message to a topic. A message longer than the service's maxChunkBytes is submitted in several
+    /// transactions, one chunk each; if one of them fails, the chunks submitted before it stay in the topic.
     ///
     /// @throws ServiceException if a service error occurs
     public TopicMessage submitMessage(final Address topicId, final byte[] message) {
@@ -71,8 +72,11 @@ public class TopicService {
         throw Unbound.error("TopicService", "TopicFactory");
     }
 
+    /// The message with the given sequence number: a message in one transaction, or the last chunk of a message in
+    /// several chunks; null for any other number.
+    ///
     /// @throws ServiceException if a service error occurs
-    public TopicMessage getMessageBySequenceNumber(final Address topicId, final long sequenceNumber) {
+    public @Nullable TopicMessage getMessageBySequenceNumber(final Address topicId, final long sequenceNumber) {
         throw Unbound.error("TopicService", "TopicFactory");
     }
 

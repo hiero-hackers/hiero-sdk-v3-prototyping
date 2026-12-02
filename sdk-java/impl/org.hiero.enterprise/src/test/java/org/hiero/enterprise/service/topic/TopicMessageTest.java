@@ -20,7 +20,7 @@ class TopicMessageTest {
     @Tag("testId:enterprise.service.topic.TopicMessage/create")
     void shouldCreateAndReturnTheValues() {
         final ZonedDateTime consensusTimestamp = consensusTimestampValue();
-        final String message = messageValue();
+        final byte[] message = messageValue();
         final AccountId payerAccountId = payerAccountIdValue();
         final long sequenceNumber = sequenceNumberValue();
         final Address topicId = topicIdValue();
@@ -37,7 +37,7 @@ class TopicMessageTest {
     @Tag("testId:enterprise.service.topic.TopicMessage/builder/builds")
     void shouldBuildTheValuesOfTheConstructor() {
         final ZonedDateTime consensusTimestamp = consensusTimestampValue();
-        final String message = messageValue();
+        final byte[] message = messageValue();
         final AccountId payerAccountId = payerAccountIdValue();
         final long sequenceNumber = sequenceNumberValue();
         final Address topicId = topicIdValue();
@@ -86,7 +86,22 @@ class TopicMessageTest {
     @DisplayName("rejects null for message")
     @Tag("testId:enterprise.service.topic.TopicMessage/message/rejects-null")
     void shouldRejectNullMessage() {
-        assertThrows(NullPointerException.class, () -> new TopicMessage(consensusTimestampValue(), (String) null, payerAccountIdValue(), sequenceNumberValue(), topicIdValue()));
+        assertThrows(NullPointerException.class, () -> new TopicMessage(consensusTimestampValue(), (byte[]) null, payerAccountIdValue(), sequenceNumberValue(), topicIdValue()));
+    }
+
+    @Test
+    @DisplayName("the constructor copies message; the accessor returns a copy")
+    @Tag("testId:enterprise.service.topic.TopicMessage/message/copies-in")
+    void shouldCopyMessageIn() {
+        final byte[] value = messageValue();
+        final byte[] expected = value.clone();
+        final TopicMessage subject = new TopicMessage(consensusTimestampValue(), value, payerAccountIdValue(), sequenceNumberValue(), topicIdValue());
+        value[0] = (byte) (value[0] + 1);
+        assertValue(expected, subject.message());
+        final byte[] returned = subject.message();
+        assertNotNull(returned);
+        returned[0] = (byte) (returned[0] + 1);
+        assertValue(expected, subject.message());
     }
 
     @Test
@@ -135,8 +150,8 @@ class TopicMessageTest {
         return ZonedDateTime.of(2024, 1, 1, 12, 0, 0, 0, ZoneOffset.UTC);
     }
 
-    private static String messageValue() {
-        return "value";
+    private static byte[] messageValue() {
+        return new byte[] {1, 2, 3};
     }
 
     private static AccountId payerAccountIdValue() {

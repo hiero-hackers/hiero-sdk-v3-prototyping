@@ -1,6 +1,7 @@
 package org.hiero.consensusnode.transactions.topics;
 
 import static org.hiero.sdk.testing.Testing.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -15,6 +16,7 @@ import org.hiero.keys.PrivateKey;
 import org.hiero.keys.PublicKey;
 import org.hiero.ledger.AccountId;
 import org.hiero.ledger.Address;
+import org.hiero.ledger.TransactionId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,12 @@ class TransactionsTopicsSpecTest {
     /// (topic_update_transaction.rs: TEST_EXPIRATION_TIME = VALID_START, 1554158542 seconds), whole seconds.
     private static ZonedDateTime SDK_TEST_EXPIRATION_TIME() {
         return toZonedDateTime("2019-04-01T22:42:22Z");
+    }
+
+    /// The message of the topic message submit tests of the Java SDK (TopicMessageSubmitTransactionTest:
+    /// testMessageBytes = {0x04, 0x05, 0x06}).
+    private static byte[] SDK_TEST_MESSAGE() {
+        return hex("040506");
     }
 
     /// `consensusnode.transactions.topics/a-topic-create-transaction-without-attributes-creates-a-public-immutable-topic`
@@ -176,6 +184,99 @@ class TransactionsTopicsSpecTest {
         assertEquals(packed.signableBodies(), restored.signableBodies());
     }
 
+    /// `consensusnode.transactions.topics/a-topic-message-submit-transaction-keeps-its-topic-and-message-and-has-no-chunk`
+    ///
+    /// Source: this spec (a message that fits into one transaction has no chunk); the Java SDK
+    /// (TopicMessageSubmitTransactionTest.getSetTopicId and getSetMessage: the message {0x04, 0x05, 0x06}).
+    @Test
+    @DisplayName("a topic message submit transaction keeps its topic and message and has no chunk")
+    @Tag("testId:consensusnode.transactions.topics/a-topic-message-submit-transaction-keeps-its-topic-and-message-and-has-no-chunk")
+    @Tag("rule:consensusnode.transactions.topics/message-chunks")
+    void aTopicMessageSubmitTransactionKeepsItsTopicAndMessageAndHasNoChunk() {
+        // when
+        final TopicMessageSubmitTransaction transaction = new TopicMessageSubmitTransaction(defaultAddress(), SDK_TEST_MESSAGE(), null);
+
+        // then
+        assertEquals(defaultAddress(), transaction.topicId());
+        assertEquals(SDK_TEST_MESSAGE(), transaction.message());
+        assertNull(transaction.chunk());
+    }
+
+    /// `consensusnode.transactions.topics/a-topic-message-submit-transaction-keeps-its-chunk`
+    ///
+    /// Source: this spec (`rule:message-chunks`: the further chunks name the id of the first one); the mirror node REST
+    /// API (chunk_info of a topic message: initial_transaction_id, number, total).
+    @Test
+    @DisplayName("a topic message submit transaction keeps its chunk")
+    @Tag("testId:consensusnode.transactions.topics/a-topic-message-submit-transaction-keeps-its-chunk")
+    @Tag("rule:consensusnode.transactions.topics/message-chunks")
+    void aTopicMessageSubmitTransactionKeepsItsChunk() {
+        // given
+        final TransactionId initial = defaultTransactionId();
+        final TopicMessageChunk first = new TopicMessageChunk(1, 3, null);
+        final TopicMessageChunk second = new TopicMessageChunk(2, 3, initial);
+
+        // when
+        final TopicMessageSubmitTransaction transaction = new TopicMessageSubmitTransaction(defaultAddress(), SDK_TEST_MESSAGE(), second);
+
+        // then
+        assertEquals(second, transaction.chunk());
+        assertEquals(2, second.number());
+        assertEquals(3, second.total());
+        assertEquals(initial, second.initialTransactionId());
+        assertNull(first.initialTransactionId());
+    }
+
+    /// `consensusnode.transactions.topics/an-empty-topic-message-is-rejected`
+    ///
+    /// Source: this spec (`message` is not empty); HAPI (an empty message fails with INVALID_TOPIC_MESSAGE).
+    @Test
+    @DisplayName("an empty topic message is rejected")
+    @Tag("testId:consensusnode.transactions.topics/an-empty-topic-message-is-rejected")
+    void anEmptyTopicMessageIsRejected() {
+        // when / then
+        assertThrows(IllegalArgumentException.class, () -> new TopicMessageSubmitTransaction(defaultAddress(), hex(""), null));
+    }
+
+    /// `consensusnode.transactions.topics/a-chunk-numbered-below-1-is-rejected`
+    ///
+    /// Source: this spec (chunks are numbered from 1); HAPI (INVALID_CHUNK_NUMBER: the number is from 1 to total).
+    @Test
+    @DisplayName("a chunk numbered below 1 is rejected")
+    @Tag("testId:consensusnode.transactions.topics/a-chunk-numbered-below-1-is-rejected")
+    void aChunkNumberedBelow1IsRejected() {
+        // when / then
+        assertThrows(IllegalArgumentException.class, () -> new TopicMessageChunk(0, 1, null));
+        assertThrows(IllegalArgumentException.class, () -> new TopicMessageChunk(1, 0, null));
+    }
+
+    /// `consensusnode.transactions.topics/a-topic-message-submit-transaction-survives-tobytes-and-frombytes`
+    ///
+    /// Source: the Java SDK (TopicMessageSubmitTransactionTest.shouldBytesNoSetters and shouldSerialize: the message
+    /// {0x04, 0x05, 0x06}); this spec (`rule:first-chunk-transaction-id`: the first chunk is packed with its own id).
+    @Test
+    @DisplayName("a topic message submit transaction survives toBytes and fromBytes")
+    @Tag("testId:consensusnode.transactions.topics/a-topic-message-submit-transaction-survives-tobytes-and-frombytes")
+    void aTopicMessageSubmitTransactionSurvivesToBytesAndFromBytes() {
+        // given
+        final Account payer = defaultAccount();
+        final List<AccountId> nodes = List.of(AccountId.fromString("0.0.5005"), AccountId.fromString("0.0.5006"));
+        final TopicMessageSubmitTransaction whole = new TopicMessageSubmitTransaction(defaultAddress(), SDK_TEST_MESSAGE(), null);
+        final TopicMessageSubmitTransaction firstChunk = new TopicMessageSubmitTransaction(defaultAddress(), SDK_TEST_MESSAGE(), new TopicMessageChunk(1, 2, null));
+        final TopicMessageSubmitTransaction secondChunk = new TopicMessageSubmitTransaction(defaultAddress(), SDK_TEST_MESSAGE(), new TopicMessageChunk(2, 2, defaultTransactionId()));
+        for (final TopicMessageSubmitTransaction transaction : List.of(whole, firstChunk, secondChunk)) {
+            // given
+            final PackedTransaction<TopicMessageSubmitReceipt, TopicMessageSubmitTransaction> packed = transaction.pack(payer, nodes);
+
+            // when
+            final PackedTransaction<?, ?> restored = PackedTransaction.fromBytes(packed.toBytes());
+
+            // then
+            assertEquals(packed.toBytes(), restored.toBytes());
+            assertEquals(packed.signableBodies(), restored.signableBodies());
+        }
+    }
+
     private static Authority defaultAuthority() {
         return new PublicKeyAuthority(defaultPublicKey());
     }
@@ -198,5 +299,9 @@ class TransactionsTopicsSpecTest {
 
     private static Address defaultAddress() {
         return new Address(0L, 0L, "", 1001L);
+    }
+
+    private static TransactionId defaultTransactionId() {
+        return TransactionId.generateTransactionId(defaultAddress());
     }
 }

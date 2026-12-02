@@ -142,11 +142,11 @@ class TopicServiceTest {
     }
 
     @Test
-    @DisplayName("getMessageBySequenceNumber(topicId, sequenceNumber) can be called and returns a value (only ServiceException may occur)")
+    @DisplayName("getMessageBySequenceNumber(topicId, sequenceNumber) can be called (only ServiceException may occur)")
     @Tag("testId:enterprise.service.topic.TopicService/getMessageBySequenceNumber/call")
     void shouldCallGetMessageBySequenceNumber() throws Exception {
         try {
-            assertNotNull(create().getMessageBySequenceNumber(topicIdValue(), sequenceNumberValue()));
+            create().getMessageBySequenceNumber(topicIdValue(), sequenceNumberValue());
         } catch (final Exception e) {
             if (!(e instanceof ServiceException)) {
                 throw e;

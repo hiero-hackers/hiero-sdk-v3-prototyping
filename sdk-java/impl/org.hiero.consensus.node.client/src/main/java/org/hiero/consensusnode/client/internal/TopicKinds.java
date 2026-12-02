@@ -1,8 +1,11 @@
 package org.hiero.consensusnode.client.internal;
 
+import com.google.protobuf.ByteString;
 import com.google.protobuf.StringValue;
 import com.hederahashgraph.api.proto.java.ConsensusCreateTopicTransactionBody;
 import com.hederahashgraph.api.proto.java.ConsensusDeleteTopicTransactionBody;
+import com.hederahashgraph.api.proto.java.ConsensusMessageChunkInfo;
+import com.hederahashgraph.api.proto.java.ConsensusSubmitMessageTransactionBody;
 import com.hederahashgraph.api.proto.java.ConsensusUpdateTopicTransactionBody;
 import com.hederahashgraph.api.proto.java.TransactionBody;
 import java.time.Duration;
@@ -13,10 +16,14 @@ import org.hiero.consensusnode.transactions.topics.TopicCreateReceipt;
 import org.hiero.consensusnode.transactions.topics.TopicCreateTransaction;
 import org.hiero.consensusnode.transactions.topics.TopicDeleteReceipt;
 import org.hiero.consensusnode.transactions.topics.TopicDeleteTransaction;
+import org.hiero.consensusnode.transactions.topics.TopicMessageChunk;
+import org.hiero.consensusnode.transactions.topics.TopicMessageSubmitReceipt;
+import org.hiero.consensusnode.transactions.topics.TopicMessageSubmitTransaction;
 import org.hiero.consensusnode.transactions.topics.TopicUpdateReceipt;
 import org.hiero.consensusnode.transactions.topics.TopicUpdateTransaction;
 import org.hiero.ledger.AccountId;
 import org.hiero.ledger.Address;
+import org.hiero.ledger.TransactionId;
 
 /// The transaction types of topics.
 public final class TopicKinds {
@@ -48,8 +55,17 @@ public final class TopicKinds {
                     .setTopicID(Protobuf.toTopicId(transaction.topicId()))),
             (id, status, rate, nextRate, receipt) -> new TopicDeleteReceipt(id, status, rate, nextRate));
 
+    /// `TopicMessageSubmitTransaction`: `ConsensusService.submitMessage`.
+    public static final TransactionKind<TopicMessageSubmitReceipt, TopicMessageSubmitTransaction> TOPIC_MESSAGE_SUBMIT =
+            new TransactionKind<>(TopicMessageSubmitTransaction.class, "proto.ConsensusService", "submitMessage",
+                    TransactionBody.DataCase.CONSENSUSSUBMITMESSAGE, TopicKinds::topicMessageSubmit,
+                    (id, status, rate, nextRate, receipt) -> new TopicMessageSubmitReceipt(id, status, rate, nextRate,
+                            receipt.getTopicSequenceNumber(), receipt.getTopicRunningHash().toByteArray(),
+                            receipt.getTopicRunningHashVersion()));
+
     /// All transaction types of this class.
-    public static final List<TransactionKind<?, ?>> ALL = List.of(TOPIC_CREATE, TOPIC_UPDATE, TOPIC_DELETE);
+    public static final List<TransactionKind<?, ?>> ALL = List.of(TOPIC_CREATE, TOPIC_UPDATE, TOPIC_DELETE,
+            TOPIC_MESSAGE_SUBMIT);
 
     private TopicKinds() {
     }
@@ -76,6 +92,25 @@ public final class TopicKinds {
             create.setAutoRenewAccount(Protobuf.toProto(autoRenewAccount));
         }
         body.setConsensusCreateTopic(create);
+    }
+
+    /// Fills the body of a message submit. A chunk without initial transaction id is the first one: it names the id of
+    /// its own transaction, which is set on the body before (rule first-chunk-transaction-id of
+    /// `transactions-topics.md`).
+    private static void topicMessageSubmit(final TopicMessageSubmitTransaction transaction,
+                                           final TransactionBody.Builder body) {
+        final ConsensusSubmitMessageTransactionBody.Builder submit = ConsensusSubmitMessageTransactionBody.newBuilder()
+                .setTopicID(Protobuf.toTopicId(transaction.topicId()))
+                .setMessage(ByteString.copyFrom(transaction.message()));
+        final TopicMessageChunk chunk = transaction.chunk();
+        if (chunk != null) {
+            final TransactionId initial = chunk.initialTransactionId();
+            submit.setChunkInfo(ConsensusMessageChunkInfo.newBuilder()
+                    .setInitialTransactionID(initial == null ? body.getTransactionID() : Protobuf.toProto(initial))
+                    .setNumber(chunk.number())
+                    .setTotal(chunk.total()));
+        }
+        body.setConsensusSubmitMessage(submit);
     }
 
     private static void topicUpdate(final TopicUpdateTransaction transaction, final TransactionBody.Builder body) {

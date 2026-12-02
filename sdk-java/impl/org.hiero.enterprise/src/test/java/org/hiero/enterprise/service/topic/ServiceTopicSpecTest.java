@@ -179,14 +179,68 @@ class ServiceTopicSpecTest {
         final Address topicId = defaultAddress();
 
         // when
-        final TopicMessage message = new TopicMessage(consensusTimestamp, "Hello, Hiero!", payer, 7L, topicId);
+        final TopicMessage message = new TopicMessage(consensusTimestamp, utf8("Hello, Hiero!"), payer, 7L, topicId);
 
         // then
         assertEquals(consensusTimestamp, message.consensusTimestamp());
-        assertEquals("Hello, Hiero!", message.message());
+        assertEquals(utf8("Hello, Hiero!"), message.message());
         assertEquals(payer, message.payerAccountId());
         assertEquals(7L, message.sequenceNumber());
         assertEquals(topicId, message.topicId());
+    }
+
+    /// `enterprise.service.topic/the-topic-service-submits-up-to-1024-message-bytes-per-transaction-by-default`
+    ///
+    /// Source: this spec (`rule:message-chunk-size`); the Hiero consensus node (ConsensusConfig:
+    /// consensus.message.maxBytesAllowed, defaultValue = "1024") and the V2 SDKs (chunk size 1024 bytes).
+    @Test
+    @DisplayName("the topic service submits up to 1024 message bytes per transaction by default")
+    @Tag("testId:enterprise.service.topic/the-topic-service-submits-up-to-1024-message-bytes-per-transaction-by-default")
+    @Tag("rule:enterprise.service.topic/message-chunk-size")
+    void theTopicServiceSubmitsUpTo1024MessageBytesPerTransactionByDefault() {
+        // when
+        final TopicServiceConfig config = new TopicServiceConfig(1024, ConsensusTimestampSource.MIRROR_NODE);
+
+        // then
+        assertEquals(1024, config.maxChunkBytes());
+        assertEquals(config, defaultTopicServiceConfig());
+    }
+
+    /// `enterprise.service.topic/the-topic-service-takes-the-consensus-timestamp-from-the-mirror-node-by-default`
+    ///
+    /// Source: this spec (`rule:submitted-message`: the mirror node is the default source of the consensus timestamp).
+    @Test
+    @DisplayName("the topic service takes the consensus timestamp from the mirror node by default")
+    @Tag("testId:enterprise.service.topic/the-topic-service-takes-the-consensus-timestamp-from-the-mirror-node-by-default")
+    @Tag("rule:enterprise.service.topic/submitted-message")
+    void theTopicServiceTakesTheConsensusTimestampFromTheMirrorNodeByDefault() {
+        // when / then
+        assertEquals(ConsensusTimestampSource.MIRROR_NODE, new TopicServiceConfig(1024, ConsensusTimestampSource.MIRROR_NODE).consensusTimestampSource());
+        assertEquals(ConsensusTimestampSource.RECORD, new TopicServiceConfig(1024, ConsensusTimestampSource.RECORD).consensusTimestampSource());
+    }
+
+    /// `enterprise.service.topic/the-topic-service-config-keeps-its-chunk-size`
+    ///
+    /// Source: this spec (`maxChunkBytes` is set for a network with another limit).
+    @Test
+    @DisplayName("the topic service config keeps its chunk size")
+    @Tag("testId:enterprise.service.topic/the-topic-service-config-keeps-its-chunk-size")
+    void theTopicServiceConfigKeepsItsChunkSize() {
+        // when / then
+        assertEquals(4096, new TopicServiceConfig(4096, ConsensusTimestampSource.MIRROR_NODE).maxChunkBytes());
+        assertEquals(1, new TopicServiceConfig(1, ConsensusTimestampSource.MIRROR_NODE).maxChunkBytes());
+    }
+
+    /// `enterprise.service.topic/a-chunk-size-below-1-is-rejected`
+    ///
+    /// Source: this spec (a chunk carries at least one byte).
+    @Test
+    @DisplayName("a chunk size below 1 is rejected")
+    @Tag("testId:enterprise.service.topic/a-chunk-size-below-1-is-rejected")
+    void aChunkSizeBelow1IsRejected() {
+        // when / then
+        assertThrows(IllegalArgumentException.class, () -> new TopicServiceConfig(0, ConsensusTimestampSource.MIRROR_NODE));
+        assertThrows(IllegalArgumentException.class, () -> new TopicServiceConfig(-1, ConsensusTimestampSource.MIRROR_NODE));
     }
 
     private static TopicCreateParams defaultTopicCreateParams() {
@@ -211,5 +265,9 @@ class ServiceTopicSpecTest {
 
     private static Address defaultAddress() {
         return new Address(0L, 0L, "", 1001L);
+    }
+
+    private static TopicServiceConfig defaultTopicServiceConfig() {
+        return new TopicServiceConfig(1024, ConsensusTimestampSource.MIRROR_NODE);
     }
 }
