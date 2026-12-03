@@ -1,14 +1,14 @@
 # Tests of the V3 prototype compared with the V2 SDKs
 
 How many tests the V3 prototype and the seven SDKs of the current generation ("V2") have, how many of them fail, how
-long a run takes, and which parts of an SDK they cover. Measured on 2026-11-06 on one machine (macOS, Apple Silicon)
-with a local Solo network.
+long a run takes, and which parts of an SDK they cover. Measured on one machine (macOS, Apple Silicon): the V2 SDKs
+and the TCK run on 2026-11-06 with a local Solo network, the unit tests and their coverage of V3 again on 2026-12-03.
 
 ## Scope and method
 
 | SDK | Repository state | Measured |
 |---|---|---|
-| V3 Java (`sdk-java/impl`) | this repository, branch `deterministic-generator` (after `834bf781`) | unit tests run, code coverage measured, full TCK run |
+| V3 (`sdk-java/impl`) | this repository, branch `deterministic-generator`: unit tests and coverage at `947b1e73` (2026-12-03), TCK run after `834bf781` (2026-11-06) | unit tests run, code coverage measured, full TCK run |
 | V2 Java | `hiero-sdk-java` f917e67b3, v2.76.0 (2026-08-17) | unit tests run, JaCoCo coverage measured |
 | V2 JavaScript | `hiero-sdk-js` 83dd15c (2026-04-02) | unit tests run (Node and browser), coverage measured |
 | V2 Go | `hiero-sdk-go` eb2a9bd, v2.78.0 (2026-04-06) | unit tests run, coverage measured |
@@ -17,6 +17,11 @@ with a local Solo network.
 | Swift | `hiero-sdk-swift` f8e0a10, v0.49.0 (2026-04-02) | unit tests run in a Linux container (`swift:6.0-jammy`; the Mac has no XCTest) |
 | C++ | `hiero-sdk-cpp` f1537cc (2026-04-07) | counted only (no CMake toolchain) |
 
+- **The V3 column stands for every V3 language.** Its spec and contract tests are generated deterministically from
+  the specs, the same tests for every language; only the Java SDK is implemented, so they were run against
+  `sdk-java/impl`. Its 46 hand-written tests, its coverage and its TCK results belong to the Java SDK alone.
+- The TCK could not be run again on 2026-12-03 (no Solo network); its results and the coverage it adds are those of
+  2026-11-06.
 - The V2 repositories are local clones that were not updated for this report; newer releases may have more tests.
 - Only **offline** tests were run for V2. Their integration tests need a network and are counted, not run. The TCK was
   run against V3 only; for V2 the report lists the TCK methods each server implements.
@@ -29,16 +34,16 @@ with a local Solo network.
 
 ## Summary
 
-| | V3 Java | V2 Java | V2 JS | V2 Go | Rust | Python | Swift | C++ |
+| | V3 | V2 Java | V2 JS | V2 Go | Rust | Python | Swift | C++ |
 |---|---|---|---|---|---|---|---|---|
-| **Unit tests run** | 3,954 | 1,598 | 1,503 (Node) + 1,277 (browser) | 1,185 (+960 sub-tests) | 998 (+17 doc tests) | 2,150 | 866 | ≈1,230 (not run) |
-| Passed / failed / skipped | 3,954 / 0 / 0 | 1,596 / 0 / 2 | all passed | 1,183 / 0 / 2 | 998 / 0 / 0 | 2,148 / **2** / 0 | 866 / 0 / 0 | – |
-| Test execution | 6 s | 3 min 17 s | 26 s + 37 s | 4–9 s | 0.15 s | 23 s | 7.6 s | – |
-| Full run incl. build | ≈20 s (incremental) | ≈5 min 20 s (cold) | ≈4 min with install and build | ≈70 s (cold) | ≈2 min 50 s (cold) | 28 s (+1 min venv setup) | ≈5 min 40 s (build 314 s) | – |
+| **Unit tests run** | 4,696 (4,650 generated + 46 hand-written) | 1,598 | 1,503 (Node) + 1,277 (browser) | 1,185 (+960 sub-tests) | 998 (+17 doc tests) | 2,150 | 866 | ≈1,230 (not run) |
+| Passed / failed / skipped | 4,696 / 0 / 0 | 1,596 / 0 / 2 | all passed | 1,183 / 0 / 2 | 998 / 0 / 0 | 2,148 / **2** / 0 | 866 / 0 / 0 | – |
+| Test execution | 12 s | 3 min 17 s | 26 s + 37 s | 4–9 s | 0.15 s | 23 s | 7.6 s | – |
+| Full run incl. build | ≈40 s (incremental, with coverage and test report) | ≈5 min 20 s (cold) | ≈4 min with install and build | ≈70 s (cold) | ≈2 min 50 s (cold) | 28 s (+1 min venv setup) | ≈5 min 40 s (build 314 s) | – |
 | **Integration tests** (network) | none – the TCK takes this role | 721 (93 disabled) | 548 (19 skipped) | 642 | 380 (22 ignored) | 368 | 356 | ≈595 instances (22 disabled) |
-| **Line coverage of the unit tests** | 69.1 % (branches 40.0 %); with the TCK 73.4 % (46.7 %) | 81.7 % (branches 72 %) | 68.2 % (branches 60.6 %) | 65.8 % (statements) | not configured | 93 % | not configured | not configured |
+| **Line coverage of the unit tests** | 69.9 % (branches 42.3 %); with the TCK 73.4 % (46.7 %, 2026-11-06) | 81.7 % (branches 72 %) | 68.2 % (branches 60.6 %) | 65.8 % (statements) | not configured | 93 % | not configured | not configured |
 | **TCK server** | generated: 54 of 64 methods bound | 61 methods | 60 methods | 48 methods | 45 methods | none | 48 methods | 40 methods |
-| **TCK run** (2,327 tests) | 1,591 passed, 360 failed, 376 skipped, 7 min 13 s | not run | not run | not run | not run | – | not run | not run |
+| **TCK run** (2,327 tests) | 1,591 passed, 360 failed, 376 skipped, 7 min 13 s (2026-11-06) | not run | not run | not run | not run | – | not run | not run |
 
 Notes on the failures and skips:
 
@@ -60,13 +65,18 @@ Notes on the failures and skips:
 
 | Kind | Count | Run | What it checks |
 |---|---|---|---|
-| Spec tests (`<Spec>SpecTest`) | 441 (51 spec files, 122 of them check that an invalid value is rejected) | `./mvnw -f impl verify` | The `tests` blocks of the specs, written once in the test language and generated per language; expected values come from the spec or a published vector (EIP-55, the Solidity ABI specification, EIP-165, RFC 8032, …). Every test has a stable test id. |
-| Contract tests (`<Type>Test`) | 3,513 (372 classes with the spec tests) | same | Generated per type from the specs: constructors, required values, defaults, validation annotations, defensive copies, value equality. |
+| Spec tests (`<Spec>SpecTest`) | 547 (62 spec files, 145 of them check that an invalid value is rejected) | `./mvnw -f impl verify` | The `tests` blocks of the specs, written once in the test language and generated per language; expected values come from the spec or a published vector (EIP-55, the Solidity ABI specification, EIP-165, RFC 8032, …). Every test has a stable test id. |
+| Contract tests (`<Type>Test`) | 4,103 (388 classes) | same | Generated per type from the specs: constructors, required values, defaults, validation annotations, defensive copies, value equality. |
+| Hand-written tests (Java only) | 46 (7 classes in `internal` packages) | same | Helpers of the Java SDK that no spec describes: execution and retry, receipts, transaction defaults, fee queries, topic message chunks |
 | TCK | 2,327 tests of the Hiero TCK | `./mvnw -f impl verify -Ptck` against Solo | The network behaviour, through a TCK server generated from `tooling/tck/bindings` |
-| Tooling tests | 1,244 (`tooling/metalang`) | `./mvnw install` in `tooling/metalang` | Parser, validator, generators of five languages, conformance checks, TCK bindings |
+| Tooling tests | 1,254 (`tooling/metalang`) | `./mvnw install` in `tooling/metalang` | Parser, validator, generators of five languages, conformance checks, TCK bindings |
 
-A full run of the SDK's tests and the TCK (`./mvnw -f impl verify -Ptck`) takes 7 min 41 s, of which the TCK takes
-7 min 13 s. The tests of the SDK alone need about 20 s, 6 s of which are test execution.
+The spec and contract tests (4,650) are generated deterministically from the specs and are the same for every
+language; the hand-written tests exist only in the Java SDK.
+
+A full run of the SDK's tests and the TCK (`./mvnw -f impl verify -Ptck`) took 7 min 41 s on 2026-11-06, of which the
+TCK took 7 min 13 s. The tests of the SDK alone need about 40 s including the build, the coverage and the test report,
+12 s of which are test execution.
 
 The TypeScript side has no implementation yet: `sdk-ts/generated` contains the generated tests, which fail on the
 stubs, and its TCK server builds but has not been run.
@@ -78,16 +88,22 @@ unit tests, of the TCK run and of both together. The low branch coverage of the 
 stop: the network paths (execution, retry, receipt polling, REST calls) are exercised by the TCK, not by the unit
 tests, and the enterprise services and the mirror node repositories are tested only up to their parameter types.
 
-| Module | Unit tests: lines / branches | TCK | Unit tests and TCK |
-|---|---|---|---|
-| base | 85.9 % / 76.7 % | 34.8 % / 19.6 % | 89.0 % / 77.8 % |
-| consensus-node-client | 75.0 % / 38.6 % | 46.9 % / 34.3 % | 79.2 % / 47.5 % |
-| consensus-node-admin-client | 72.9 % / 41.9 % | 23.9 % / 29.1 % | 75.4 % / 47.1 % |
-| mirror-node-client | 58.1 % / 17.9 % | 9.2 % / 10.0 % | 64.7 % / 27.6 % |
-| enterprise | 44.2 % / 19.1 % | 0 % / 0 % | 44.2 % / 19.1 % |
-| **total** | **69.1 % / 40.0 %** | **30.2 % / 23.2 %** | **73.4 % / 46.7 %** |
+The unit test columns are from 2026-12-03. The TCK columns are from the run of 2026-11-06: the TCK could not be run
+again, and the coverage file of that run no longer matches the current classes. The block node client and CLPR are not
+reached by the TCK.
 
-The TCK adds 4.3 points of lines and 6.7 points of branches over the unit tests, almost all in the consensus node
+| Module | Unit tests: lines / branches | TCK (2026-11-06) | Unit tests and TCK (2026-11-06) |
+|---|---|---|---|
+| base | 86.8 % / 77.6 % | 34.8 % / 19.6 % | 89.0 % / 77.8 % |
+| consensus-node-client | 75.9 % / 41.6 % | 46.9 % / 34.3 % | 79.2 % / 47.5 % |
+| consensus-node-admin-client | 73.7 % / 48.4 % | 23.9 % / 29.1 % | 75.4 % / 47.1 % |
+| consensus-node-clpr | 76.7 % / 51.1 % | – | – |
+| block-node-client | 51.4 % / 24.0 % | – | – |
+| mirror-node-client | 58.2 % / 18.0 % | 9.2 % / 10.0 % | 64.7 % / 27.6 % |
+| enterprise | 46.0 % / 25.0 % | 0 % / 0 % | 44.2 % / 19.1 % |
+| **total** | **69.9 % / 42.3 %** | **30.2 % / 23.2 %** | **73.4 % / 46.7 %** |
+
+On 2026-11-06 the TCK added 4.3 points of lines and 6.7 points of branches over the unit tests, almost all in the consensus node
 client (execution, receipts) and the mirror node client (`getAddressBook`); it never reaches the enterprise services.
 
 ### V3 TCK results by area (full run, 2026-11-06)
@@ -114,31 +130,35 @@ SDK rejects before sending them where the TCK expects a status of the network (1
 
 ## Coverage by area
 
-Unit / integration tests per area. For V3 the first number is spec tests, the second contract tests; V3 has no
-integration tests (see the TCK table above). Each V2 test file is assigned to one area by its name, so the numbers show
-where the tests are, not exact feature coverage. C++ counts include disabled and not-compiled tests.
+Unit / integration tests per area. For V3 the first number is spec tests, the second contract tests (2026-12-03, by
+namespace of the test class; the 46 hand-written tests are not included); V3 has no integration tests (see the TCK
+table above). Each V2 test file is assigned to one area by its name, so the numbers show where the tests are, not exact
+feature coverage. C++ counts include disabled and not-compiled tests.
 
 | Area | V3 (spec / contract) | V2 Java | V2 JS (Node) | V2 Go | Rust | Python | Swift | C++ |
 |---|---|---|---|---|---|---|---|---|
-| Accounts, transfers, allowances | 30 / 304 | 70 / 59 | 139 / 87 | 113 / 94 | 98 / 36 | 283 / 58 | 67 / 55 | 140 / 66 |
-| Tokens and airdrops | 64 / 720 | 331 / 186 | 119 / 185 | 217 / 155 | 260 / 155 | 266 / 118 | 150 / 138 | 229 / 140 |
-| Files | 11 / 149 | 26 / 24 | 14 / 28 | 44 / 23 | 40 / 22 | 59 / 30 | 32 / 22 | 31 / 18 |
-| Topics (HCS) | 10 / 106 | 98 / 27 | 71 / 34 | 52 / 50 | 69 / 30 | 76 / 37 | 62 / 31 | 73 / 35 |
-| Schedules | 11 / 112 | 16 / 17 | 8 / 9 | 25 / 12 | 25 / 23 | 67 / 23 | 20 / 19 | 29 / 12 |
-| Smart contracts and Ethereum | 17 / 175 | 145 / 253 | 135 / 73 | 90 / 203 | 109 / 26 | 162 / 43 | 121 / 40 | 121 / 41 |
-| EVM / contract ABI | 36 / 152 | in contracts | in contracts | in contracts | in contracts (14 ABI) | in contracts | in contracts | in contracts |
-| Node and admin (freeze, system, nodes, address book) | 39 / 268 | 240 / 34 | 114 / 22 | 77 / 20 | 93 / 13 | 110 / 3 | 51 / 16 | 84 / 17 |
-| Batch (HIP-551) | 5 / 5 | 24 / 10 | 9 / 10 | 21 / 9 | 21 / 8 | 24 / 13 | 6 / 8 | 0 / 9 |
-| PRNG | 4 / 33 (utility) | 2 / 0 | 1 / 0 | 4 / 1 | 4 / 1 | 10 / 3 | 6 / 1 | 3 / 2 |
+| Accounts, transfers, allowances | 30 / 292 | 70 / 59 | 139 / 87 | 113 / 94 | 98 / 36 | 283 / 58 | 67 / 55 | 140 / 66 |
+| Tokens and airdrops | 64 / 676 | 331 / 186 | 119 / 185 | 217 / 155 | 260 / 155 | 266 / 118 | 150 / 138 | 229 / 140 |
+| Files | 13 / 143 | 26 / 24 | 14 / 28 | 44 / 23 | 40 / 22 | 59 / 30 | 32 / 22 | 31 / 18 |
+| Topics (HCS) | 15 / 142 | 98 / 27 | 71 / 34 | 52 / 50 | 69 / 30 | 76 / 37 | 62 / 31 | 73 / 35 |
+| Schedules | 11 / 106 | 16 / 17 | 8 / 9 | 25 / 12 | 25 / 23 | 67 / 23 | 20 / 19 | 29 / 12 |
+| Smart contracts and Ethereum | 25 / 227 | 145 / 253 | 135 / 73 | 90 / 203 | 109 / 26 | 162 / 43 | 121 / 40 | 121 / 41 |
+| EVM / contract ABI | 39 / 152 | in contracts | in contracts | in contracts | in contracts (14 ABI) | in contracts | in contracts | in contracts |
+| Node and admin (freeze, system, nodes, address book) | 40 / 256 | 240 / 34 | 114 / 22 | 77 / 20 | 93 / 13 | 110 / 3 | 51 / 16 | 84 / 17 |
+| Batch (HIP-551) | 8 / 5 | 24 / 10 | 9 / 10 | 21 / 9 | 21 / 8 | 24 / 13 | 6 / 8 | 0 / 9 |
+| PRNG | 4 / 31 (utility) | 2 / 0 | 1 / 0 | 4 / 1 | 4 / 1 | 10 / 3 | 6 / 1 | 3 / 2 |
 | Hooks (HIP-1195) | not specified | 107 / 36 | 277 / 4 | 121 / 15 | 45 / 37 | no API | 78 / 7 | 97 / 13 |
 | Keys and crypto (incl. authority) | 49 / 92 | 119 / 0 | 82 / 3 | 157 / 2 | 60 / 0 | 102 / 0 | 79 / 0 | 71 / 0 |
-| IDs, addresses, checksums, Hbar | 36 / 114 | 105 / 6 | 91 / 6 | 95 / 0 | 80 / 3 | 207 / 3 | 104 / 0 | 85 / 0 |
-| Client, network, execution, retry | 4 / 93 | 122 / 13 | 149 / 27 | 64 / 8 | 13 / 6 | 202 / 19 | 16 / 1 | 26 / 12 |
-| Transaction base, receipts, records, serialization | 15 / 113 | 73 / 27 | 181 / 41 | 59 / 27 | 36 / 4 | 88 / 18 | 23 / 4 | 163 / 11 |
-| Mirror node client | 59 / 816 (REST, every endpoint) + 11 / 39 HTTP | ≈50 (gRPC topic query, contract call) | 11 / 6 | 32 / 11 | gRPC only, in topics | no API | 9 / 3 | 11 / 8 |
+| IDs, addresses, checksums, Hbar | 44 / 132 | 105 / 6 | 91 / 6 | 95 / 0 | 80 / 3 | 207 / 3 | 104 / 0 | 85 / 0 |
+| Client, network, execution, retry | 20 / 100 | 122 / 13 | 149 / 27 | 64 / 8 | 13 / 6 | 202 / 19 | 16 / 1 | 26 / 12 |
+| Transaction base, receipts, records, serialization | 35 / 118 | 73 / 27 | 181 / 41 | 59 / 27 | 36 / 4 | 88 / 18 | 23 / 4 | 163 / 11 |
+| Mirror node client | 59 / 817 (REST, every endpoint) + 11 / 39 HTTP | ≈50 (gRPC topic query, contract call) | 11 / 6 | 32 / 11 | gRPC only, in topics | no API | 9 / 3 | 11 / 8 |
 | Fee estimation (HIP-1261) | not specified | 6 / 15 (all disabled) | no API | 10 / 12 | no API | no API | no API | no API |
 | Flows | not specified (enterprise services instead) | 2 / 13 | 8 / 3 | (3 / 12) | 14 / 6 | no API | 0 / 7 | 16 / 4 |
-| Enterprise services | 40 / 222 | – | – | – | – | – | – | – |
+| Enterprise services | 46 / 234 | – | – | – | – | – | – | – |
+| Fee schedule and exchange rates (system files) | 6 / 76 | in other areas | in other areas | in other areas | in other areas | in other areas | in other areas | in other areas |
+| Block node client | 9 / 116 | no API | no API | no API | no API | no API | no API | no API |
+| CLPR (HIP-1535) | 19 / 349 | no API | no API | no API | no API | no API | no API | no API |
 
 ## What V3 covers and what it does not
 
@@ -159,8 +179,8 @@ Not covered (or only thinly):
 |---|---|
 | Integration tests of its own | By design the TCK is the integration test suite. Everything the TCK does not exercise is never run against a network: the mirror node REST client (apart from `getAddressBook`), the enterprise services, offline signing flows, batches, PRNG, the admin client except nodes. |
 | Hooks (HIP-1195), fee estimation (HIP-1261), `TopicMessageSubmit`, live hash | not specified yet (see `missing-features.md`) |
-| Execution paths in unit tests (retry, failover, receipt polling) | 39–42 % branch coverage of the clients; the execution and receipt helpers have 28 hand-written tests (`ExecutionTest`, `DefaultExecutionTest`, `ReceiptsTest`), the paths through gRPC are exercised only by the TCK |
-| Enterprise services and mirror repositories behind the network | 44 % / 58 % line coverage; their tests stop at the parameter types |
+| Execution paths in unit tests (retry, failover, receipt polling) | 18–51 % branch coverage of the clients; the execution and receipt helpers have 29 hand-written tests (`ExecutionTest`, `DefaultExecutionTest`, `ReceiptsTest`), the paths through gRPC are exercised only by the TCK |
+| Enterprise services and mirror repositories behind the network | 46 % / 58 % line coverage; their tests stop at the parameter types |
 | TypeScript, Rust, Go, Python implementations | only the Java SDK is implemented; the other languages have generated APIs and (TS, Rust) generated tests that fail on stubs |
 | 360 failing TCK tests | mostly values the SDK rejects before sending them (validation annotations, required values) where the TCK expects a status of the network, and the gaps listed in the bindings files |
 
@@ -193,11 +213,11 @@ Per SDK:
 
 ## Conclusions
 
-1. **V3 has more unit tests than any V2 SDK (3,954) and the fastest run of a Java SDK (6 s against 3 min 17 s)**, but
-   most of them are generated contract tests. Measured by line coverage of the unit tests, V3 (69 %) is in the range
-   of V2 JS (68 %) and Go (66 %) and below V2 Java (82 %) and Python (93 %); its branch coverage (40 %) is the lowest
-   measured, because the network paths are left to the TCK. With the TCK it reaches 73 % of the lines and 47 % of the
-   branches.
+1. **V3 has more unit tests than any V2 SDK (4,696, of which 4,650 are generated for every language) and the fastest
+   run of a Java SDK (12 s against 3 min 17 s)**, but most of them are generated contract tests. Measured by line
+   coverage of the unit tests, V3 (70 %) is in the range of V2 JS (68 %) and Go (66 %) and below V2 Java (82 %) and
+   Python (93 %); its branch coverage (42 %) is the lowest measured, because the network paths are left to the TCK.
+   With the TCK it reached 73 % of the lines and 47 % of the branches (2026-11-06).
 2. **The TCK replaces the integration tests of the V2 SDKs.** That gives one network test suite for all languages
    instead of one per SDK (the V2 SDKs have 356–721 integration tests each, written separately), but whatever the TCK
    does not exercise is never tested against a network in V3 — in particular the mirror node REST client and the
