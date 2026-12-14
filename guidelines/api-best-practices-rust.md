@@ -73,6 +73,8 @@ A complex type that is no abstraction is a `struct` with private fields:
   `@@maxBytes`, `@@minSize`, `@@maxSize`, `@@pattern`, `@@urlPattern`) or an integer type without exact Rust type, `new`
   returns `Result<Self, InvalidArgumentError>`, otherwise `Self`. `@@multipleOf(n)` checks `value % n != 0`,
   `@@maxLength` counts `chars()`, `@@maxBytes` compares `len()`, which is the length of the UTF-8 encoding of a `str`.
+  `@@configuredByNetwork` is not checked (the network enforces the limit) and does not make `new` fallible; the rustdoc
+  names the limit and its default.
 - Every attribute has a getter with the name of the attribute (`shard()`); values that are `Copy` are returned by
   value, strings, bytes and lists as slices, shared values (`Arc`) as clone, everything else by reference.
 - A mutable attribute has a setter `set_<name>` that returns `&mut Self` for chaining, or

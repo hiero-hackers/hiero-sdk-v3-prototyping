@@ -223,7 +223,7 @@ abstraction AccountRepository {
     // `transactions` false leaves the transactions out.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}.
     @@async @@throws(mirror-node-error)
-    @@nullable AccountBalanceTransactions findById(accountId: AccountId, @@nullable @@min(1) @@max(100) limit: int32,
+    @@nullable AccountBalanceTransactions findById(accountId: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, timestamp: list<string>, @@nullable transactionType: TransactionType,
             @@nullable transactions: bool)
 
@@ -237,7 +237,7 @@ abstraction AccountRepository {
     // Maps to GET /api/v1/accounts.
     @@async @@throws(mirror-node-error)
     Page<AccountInfo> findAll(accountBalance: list<string>, accountId: list<string>,
-            @@nullable accountPublicKey: string, @@nullable balance: bool, @@nullable @@min(1) @@max(100) limit: int32,
+            @@nullable accountPublicKey: string, @@nullable balance: bool, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order)
 
     // The hooks of the account.
@@ -249,7 +249,7 @@ abstraction AccountRepository {
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/hooks.
     @@async @@throws(mirror-node-error)
     Page<Hook> getHooks(accountId: AccountId, @@nullable @@min(1) hookId: int64,
-            @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order)
+            @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order)
 
     // The storage slots of a hook of the account.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/hooks/{hookId}/storage.
@@ -260,7 +260,7 @@ abstraction AccountRepository {
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/hooks/{hookId}/storage.
     @@async @@throws(mirror-node-error)
     Page<HookStorage> getHookStorage(accountId: AccountId, @@min(0) hookId: int64, key: list<string>,
-            @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order, timestamp: list<string>)
+            @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order, timestamp: list<string>)
 
     // Staking-reward payouts received by the account.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/rewards.
@@ -270,7 +270,7 @@ abstraction AccountRepository {
     // Staking-reward payouts received by the account, filtered by consensus time.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/rewards.
     @@async @@throws(mirror-node-error)
-    Page<StakingReward> getRewards(accountId: AccountId, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<StakingReward> getRewards(accountId: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, timestamp: list<string>)
 
     // The tokens the account is associated with.
@@ -281,7 +281,7 @@ abstraction AccountRepository {
     // The tokens the account is associated with, filtered by token id.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/tokens.
     @@async @@throws(mirror-node-error)
-    Page<TokenRelationship> getTokenRelationships(accountId: AccountId, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<TokenRelationship> getTokenRelationships(accountId: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, tokenId: list<string>)
 
     // Pending airdrops the account has SENT that are not yet claimed (HIP-904).
@@ -293,7 +293,7 @@ abstraction AccountRepository {
     // and token.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/airdrops/outstanding.
     @@async @@throws(mirror-node-error)
-    Page<TokenAirdrop> getOutstandingAirdrops(accountId: AccountId, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<TokenAirdrop> getOutstandingAirdrops(accountId: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, receiverId: list<string>, serialNumber: list<string>, tokenId: list<string>)
 
     // Pending airdrops the account is to RECEIVE but has not yet claimed (HIP-904).
@@ -305,7 +305,7 @@ abstraction AccountRepository {
     // and token.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/airdrops/pending.
     @@async @@throws(mirror-node-error)
-    Page<TokenAirdrop> getPendingAirdrops(accountId: AccountId, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<TokenAirdrop> getPendingAirdrops(accountId: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, senderId: list<string>, serialNumber: list<string>, tokenId: list<string>)
 
     // HBAR allowances the account has granted to spenders.
@@ -316,7 +316,7 @@ abstraction AccountRepository {
     // HBAR allowances the account has granted, filtered by spender.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/allowances/crypto.
     @@async @@throws(mirror-node-error)
-    Page<CryptoAllowance> getCryptoAllowances(accountId: AccountId, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<CryptoAllowance> getCryptoAllowances(accountId: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, spenderId: list<string>)
 
     // Fungible-token allowances the account has granted.
@@ -327,7 +327,7 @@ abstraction AccountRepository {
     // Fungible-token allowances the account has granted, filtered by spender and token.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/allowances/tokens.
     @@async @@throws(mirror-node-error)
-    Page<TokenAllowance> getTokenAllowances(accountId: AccountId, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<TokenAllowance> getTokenAllowances(accountId: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, spenderId: list<string>, tokenId: list<string>)
 
     // NFT approved-for-all allowances the account has granted.
@@ -340,7 +340,7 @@ abstraction AccountRepository {
     // `accountId` filters the owners.
     // Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/allowances/nfts.
     @@async @@throws(mirror-node-error)
-    Page<NftAllowance> getNftAllowances(account: AccountId, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<NftAllowance> getNftAllowances(account: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, accountId: list<string>, tokenId: list<string>, @@nullable owner: bool)
 
     // Account balances across the network (latest).
@@ -352,7 +352,7 @@ abstraction AccountRepository {
     // Maps to the top-level GET /api/v1/balances — NOT /accounts/{id}/balances.
     @@async @@throws(mirror-node-error)
     Page<AccountBalance> getBalances(@@nullable accountId: AccountId, accountBalance: list<string>,
-            @@nullable accountPublicKey: string, @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order,
+            @@nullable accountPublicKey: string, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order,
             timestamp: list<string>)
 }
 

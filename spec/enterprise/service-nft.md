@@ -22,8 +22,8 @@ requires {TokenSupplyType} from token
 // required.
 @@finalType
 NftTypeCreateParams {
-    @@immutable @@maxBytes(100) name: string
-    @@immutable @@maxBytes(100) symbol: string
+    @@immutable @@configuredByNetwork(100, "tokens.maxTokenNameUtf8Bytes") name: string
+    @@immutable @@configuredByNetwork(100, "tokens.maxSymbolUtf8Bytes") symbol: string
     // The account that receives the initial supply and every mint; the operator account if absent.
     @@immutable @@nullable treasuryAccountId: AccountId
     // INFINITE or FINITE; cannot be changed later.
@@ -32,9 +32,9 @@ NftTypeCreateParams {
     @@immutable @@nullable @@min(1) maxSupply: int64
     // When true, newly associated accounts start frozen; requires a freeze authority.
     @@immutable @@default(false) freezeDefault: bool
-    @@immutable @@nullable @@maxBytes(100) tokenMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") tokenMemo: string
     // Opaque metadata of the token (e.g. an IPFS CID, a URL or a JSON manifest).
-    @@immutable @@default([]) @@maxSize(100) metadata: bytes
+    @@immutable @@default([]) @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes
     // When the token expires; the network default if absent.
     @@immutable @@nullable expirationTime: zonedDateTime
     // The renewal period applied when the expiration approaches; the network default if absent.
@@ -84,7 +84,7 @@ NftService {
     @@throws(service-error) void dissociateNft(accountId: AccountId, tokenIds: Address...)
 
     // Mint a single NFT with the given metadata; returns the new NFT including its serial number
-    @@throws(service-error) Nft mintNft(tokenId: Address, @@maxSize(100) metadata: bytes)
+    @@throws(service-error) Nft mintNft(tokenId: Address, @@configuredByNetwork(100, "tokens.nfts.maxMetadataBytes") metadata: bytes)
 
     // Mint multiple NFTs in one operation; returns the new NFTs in the order of the given metadata
     @@throws(service-error) list<Nft> mintNfts(tokenId: Address, metadata: bytes...)
@@ -153,7 +153,8 @@ instance NftTypeCreateParams = NftTypeCreateParams{name: "Nft Tokens", symbol: "
 ## Testing
 
 Tests of `NftTypeCreateParams`. The methods of `NftService` talk to the network and are not unit-tested here. A
-value that violates a validation annotation (`@@maxBytes`, `@@min`) is rejected with `invalid-argument-error`.
+value that violates a validation annotation (`@@min`) is rejected with `invalid-argument-error`; the lengths of name,
+symbol, memo and metadata are limited by the network, not by the SDK (`@@configuredByNetwork`).
 
 ```tests
 // Source: this spec (@@default and @@nullable of NftTypeCreateParams).
@@ -229,7 +230,7 @@ test "NFT type parameters keep the values they are created with" {
     assertEquals(expected: authority, actual: params.metadataAuthority)
 }
 
-// Source: this spec (@@maxBytes(100) of name, symbol and tokenMemo); HAPI limits them to 100 bytes, which ASCII text
+// Source: this spec (@@configuredByNetwork(100) of name, symbol and tokenMemo); HAPI limits them to 100 bytes, which ASCII text
 // of 100 characters is.
 @@testId("an-nft-type-accepts-a-name-a-symbol-and-a-memo-of-100-characters")
 test "an NFT type accepts a name, a symbol and a memo of 100 characters" {
@@ -257,30 +258,6 @@ test "a finite NFT type accepts a max supply of 1" {
     assertEquals(expected: 1, actual: params.maxSupply)
 }
 
-// Source: this spec (@@maxBytes(100) of name); HAPI limits a token name to 100 bytes.
-@@testId("nft-type-parameters-reject-a-name-of-101-characters")
-test "NFT type parameters reject a name of 101 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    NftTypeCreateParams{name: repeat(value: "a", count: 101), symbol: "NT"}
-}
-
-// Source: this spec (@@maxBytes(100) of symbol); HAPI limits a token symbol to 100 bytes.
-@@testId("nft-type-parameters-reject-a-symbol-of-101-characters")
-test "NFT type parameters reject a symbol of 101 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    NftTypeCreateParams{name: "Nft Tokens", symbol: repeat(value: "a", count: 101)}
-}
-
-// Source: this spec (@@maxBytes(100) of tokenMemo); HAPI limits a memo to 100 bytes.
-@@testId("nft-type-parameters-reject-a-memo-of-101-characters")
-test "NFT type parameters reject a memo of 101 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    NftTypeCreateParams{name: "Nft Tokens", symbol: "NT", tokenMemo: repeat(value: "a", count: 101)}
-}
-
 // Source: this spec (@@min(1) of maxSupply).
 @@testId("a-finite-nft-type-rejects-a-max-supply-of-0")
 test "a finite NFT type rejects a max supply of 0" {
@@ -289,13 +266,6 @@ test "a finite NFT type rejects a max supply of 0" {
     NftTypeCreateParams{name: "Nft Tokens", symbol: "NT", supplyType: TokenSupplyType.FINITE, maxSupply: 0}
 }
 
-// Source: this spec (@@maxSize(100) of metadata); HIP-646 and the consensus node (tokens.maxMetadataBytes = 100).
-@@testId("nft-type-parameters-reject-metadata-longer-than-100-bytes")
-test "NFT type parameters reject metadata longer than 100 bytes" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    NftTypeCreateParams{name: "Nft Tokens", symbol: "NT", metadata: repeat(value: hex(text: "78"), count: 101)}
-}
 ```
 
 ## Questions & Comments

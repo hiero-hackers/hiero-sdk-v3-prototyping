@@ -63,7 +63,7 @@ abstraction BlockRepository {
 
     // The blocks of the network, filtered by block number and consensus time. Maps to GET /api/v1/blocks.
     @@async @@throws(mirror-node-error)
-    Page<Block> findAll(blockNumber: list<string>, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<Block> findAll(blockNumber: list<string>, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, timestamp: list<string>)
 }
 

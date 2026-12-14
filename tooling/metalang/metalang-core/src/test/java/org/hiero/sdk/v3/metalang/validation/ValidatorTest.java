@@ -576,6 +576,35 @@ class ValidatorTest {
         }
 
         @Test
+        void shouldAllowConfiguredByNetworkOnLimitableTypesOnly() {
+            // GIVEN
+            final String schema = """
+                    namespace a
+                    X {
+                        @@immutable @@nullable @@configuredByNetwork(100) memo: string
+                        @@immutable @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes
+                        @@immutable @@minSize(1) @@configuredByNetwork(10) serials: list<int64>
+                        @@immutable @@configuredByNetwork(10) flag: bool
+                        @@immutable @@maxBytes(100) @@configuredByNetwork(100) both: string
+                        @@immutable @@configuredByNetwork("ten") wrong: string
+                        void m(@@nullable @@min(1) @@configuredByNetwork(100) limit: int32)
+                    }
+                    """;
+
+            // WHEN
+            final List<Diagnostic> diagnostics = diagnostics(schema);
+
+            // THEN
+            assertThat(diagnostics).extracting(Diagnostic::message).containsExactlyInAnyOrder(
+                    "@@configuredByNetwork requires a string, bytes, list, set, map, varargs or integer type,"
+                            + " not 'bool'",
+                    "@@configuredByNetwork and @@maxBytes both limit the value; a limit the network configures is"
+                            + " not fixed with @@maxBytes",
+                    "@@configuredByNetwork takes a non-negative integer default and optionally the name of the"
+                            + " network setting, e.g. @@configuredByNetwork(100, \"tokens.maxMetadataBytes\")");
+        }
+
+        @Test
         void shouldAllowMaxBytesOnStringsOnlyAndCountUtf8Bytes() {
             // GIVEN ℏ is one character of 3 UTF-8 bytes
             final String schema = """

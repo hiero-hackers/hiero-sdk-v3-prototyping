@@ -145,8 +145,8 @@ requires {Receipt, Transaction} from consensusnode.transactions
 // unset permanently fixes the token's supply at `initialSupply`.
 @@finalType
 TokenCreateTransaction extends Transaction<TokenCreateReceipt, TokenCreateTransaction> {
-    @@immutable @@maxBytes(100) name: string                       // human-readable token name
-    @@immutable @@maxBytes(100) symbol: string                     // short ticker / symbol
+    @@immutable @@configuredByNetwork(100, "tokens.maxTokenNameUtf8Bytes") name: string                       // human-readable token name
+    @@immutable @@configuredByNetwork(100, "tokens.maxSymbolUtf8Bytes") symbol: string                     // short ticker / symbol
     @@immutable tokenType: TokenType                                // FUNGIBLE_COMMON | NON_FUNGIBLE_UNIQUE; cannot be changed later
     @@immutable @@default(0) decimals: int32                        // FUNGIBLE_COMMON only: precision of the smallest indivisible unit (e.g. 6 for USDC); MUST be 0 for NON_FUNGIBLE_UNIQUE
     @@immutable @@default(0) initialSupply: int64                   // FUNGIBLE_COMMON only: amount minted to the treasury at create (in smallest unit); MUST be 0 for NON_FUNGIBLE_UNIQUE
@@ -154,8 +154,8 @@ TokenCreateTransaction extends Transaction<TokenCreateReceipt, TokenCreateTransa
     @@immutable @@default(INFINITE) supplyType: TokenSupplyType     // INFINITE | FINITE; cannot be changed later
     @@immutable @@nullable @@min(1) maxSupply: int64                // FINITE only: protocol-enforced ceiling on totalSupply; unset (and only valid) when supplyType is INFINITE
     @@immutable @@default(false) freezeDefault: bool                // when true, newly associated accounts start in the FROZEN state (require an explicit TokenUnfreeze before they can move balances); requires freezeAuthority to be set
-    @@immutable @@nullable @@maxBytes(100) tokenMemo: string       // short, human-readable label
-    @@immutable @@default([]) @@maxSize(100) metadata: bytes        // opaque token-level metadata (e.g. IPFS CID, HTTPS URL, JSON manifest)
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") tokenMemo: string       // short, human-readable label
+    @@immutable @@default([]) @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes        // opaque token-level metadata (e.g. IPFS CID, HTTPS URL, JSON manifest)
     @@immutable @@nullable expirationTime: zonedDateTime            // when the token expires; SDK default applies when unset
     @@immutable @@nullable autoRenewPeriod: seconds                 // renewal window applied when expiration approaches; protocol default applies when unset
     @@immutable @@nullable autoRenewAccount: AccountId              // account paying for auto-renewal; MUST sign the create transaction if set and not equal to the treasury / payer
@@ -189,11 +189,11 @@ TokenCreateReceipt extends Receipt {
 @@finalType
 TokenUpdateTransaction extends Transaction<TokenUpdateReceipt, TokenUpdateTransaction> {
     @@immutable tokenId: Address                                    // the token being updated
-    @@immutable @@nullable @@maxBytes(100) name: string
-    @@immutable @@nullable @@maxBytes(100) symbol: string
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxTokenNameUtf8Bytes") name: string
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxSymbolUtf8Bytes") symbol: string
     @@immutable @@nullable treasuryAccountId: AccountId             // when set, replaces the treasury; both the OLD and the NEW treasury MUST sign
-    @@immutable @@nullable @@maxBytes(100) tokenMemo: string
-    @@immutable @@nullable @@maxSize(100) metadata: bytes           // when set, replaces the token-level metadata
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") tokenMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes           // when set, replaces the token-level metadata
     @@immutable @@nullable expirationTime: zonedDateTime
     @@immutable @@nullable autoRenewPeriod: seconds
     @@immutable @@nullable autoRenewAccount: AccountId              // when set, replaces the auto-renew account; the new account MUST also sign
@@ -236,7 +236,7 @@ TokenDeleteReceipt extends Receipt {
 @@finalType
 TokenAssociateTransaction extends Transaction<TokenAssociateReceipt, TokenAssociateTransaction> {
     @@immutable accountId: AccountId                                // the account opting in to hold the listed tokens (MUST sign)
-    @@immutable @@maxSize(100) tokens: set<Address>               // tokens to associate; duplicates are protocol-rejected (TOKEN_ID_REPEATED_IN_TOKEN_LIST) and order is irrelevant — hence a set, not a list
+    @@immutable tokens: set<Address>               // tokens to associate; duplicates are protocol-rejected (TOKEN_ID_REPEATED_IN_TOKEN_LIST) and order is irrelevant — hence a set, not a list
 }
 
 @@finalType
@@ -251,7 +251,7 @@ TokenAssociateReceipt extends Receipt {
 @@finalType
 TokenDissociateTransaction extends Transaction<TokenDissociateReceipt, TokenDissociateTransaction> {
     @@immutable accountId: AccountId                                // the account opting out (MUST sign)
-    @@immutable @@maxSize(100) tokens: set<Address>               // tokens to dissociate; same set semantics as TokenAssociateTransaction.tokens
+    @@immutable tokens: set<Address>               // tokens to dissociate; same set semantics as TokenAssociateTransaction.tokens
 }
 
 @@finalType
@@ -277,7 +277,7 @@ TokenMintFungibleTransaction extends TokenMintTransaction<TokenMintReceipt, Toke
 // serial numbers and returns them in the receipt.
 @@finalType
 TokenMintNftTransaction extends TokenMintTransaction<TokenMintNftReceipt, TokenMintNftTransaction> {
-    @@immutable @@minSize(1) @@maxSize(10) metadata: list<bytes>    // one metadata blob per new serial; the protocol caps the list at 10 per transaction
+    @@immutable @@minSize(1) @@configuredByNetwork(10, "tokens.nfts.maxBatchSizeMint") metadata: list<bytes>    // one metadata blob per new serial
 }
 
 TokenMintReceipt extends Receipt {
@@ -309,7 +309,7 @@ TokenBurnFungibleTransaction extends TokenBurnTransaction<TokenBurnFungibleTrans
 // Burns NON_FUNGIBLE_UNIQUE serials held by the treasury.
 @@finalType
 TokenBurnNftTransaction extends TokenBurnTransaction<TokenBurnNftTransaction> {
-    @@immutable @@minSize(1) @@maxSize(10) serials: list<int64>     // serials to burn; the protocol caps the list at 10 per transaction
+    @@immutable @@minSize(1) @@configuredByNetwork(10, "tokens.nfts.maxBatchSizeBurn") serials: list<int64>     // serials to burn
 }
 
 @@finalType
@@ -356,14 +356,6 @@ values JAVA_SDK_TOKEN_AUTHORITIES: list<Authority> = [
 // whole seconds.
 values SDK_TEST_EXPIRATION_TIME: zonedDateTime = toZonedDateTime(text: "2019-04-01T22:42:22Z")
 
-// One character beyond the @@maxBytes(100) of the token name, symbol and memo.
-values TEXT_OF_101_CHARACTERS: string = repeat(value: "a", count: 101)
-
-// One entry beyond the @@maxSize(10) of the NFT mint metadata (11 entries).
-values ELEVEN_METADATA_ENTRIES: list<bytes> = [[1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11]]
-
-// One serial beyond the @@maxSize(10) of the NFT burn serials (the serials 1 to 11).
-values ELEVEN_SERIALS: list<int64> = range(start: 1, end: 12)
 ```
 
 ## Examples
@@ -761,33 +753,6 @@ test "an NFT burn transaction keeps its serials in order" {
     assertEquals(expected: [420, 1, 2], actual: burn.serials)
 }
 
-// Source: this spec (@@maxBytes(100)); the network limits a token name to 100 UTF-8 bytes (TOKEN_NAME_TOO_LONG).
-@@testId("a-token-create-transaction-rejects-a-name-longer-than-100-characters")
-test "a token create transaction rejects a name longer than 100 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateTransaction{name: TEXT_OF_101_CHARACTERS, symbol: "test symbol", tokenType: TokenType.FUNGIBLE_COMMON,
-            treasuryAccountId: AccountId.fromString(value: "7.7.7")}
-}
-
-// Source: this spec (@@maxBytes(100)); the network limits a token symbol to 100 UTF-8 bytes (TOKEN_SYMBOL_TOO_LONG).
-@@testId("a-token-create-transaction-rejects-a-symbol-longer-than-100-characters")
-test "a token create transaction rejects a symbol longer than 100 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateTransaction{name: "test name", symbol: TEXT_OF_101_CHARACTERS, tokenType: TokenType.FUNGIBLE_COMMON,
-            treasuryAccountId: AccountId.fromString(value: "7.7.7")}
-}
-
-// Source: this spec (@@maxBytes(100)); the network limits a memo to 100 UTF-8 bytes (MEMO_TOO_LONG).
-@@testId("a-token-create-transaction-rejects-a-memo-longer-than-100-characters")
-test "a token create transaction rejects a memo longer than 100 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateTransaction{name: "test name", symbol: "test symbol", tokenType: TokenType.FUNGIBLE_COMMON,
-            treasuryAccountId: AccountId.fromString(value: "7.7.7"), tokenMemo: TEXT_OF_101_CHARACTERS}
-}
-
 // Source: this spec (@@min(1) of maxSupply); the network rejects a finite token without a positive maximum supply
 // (INVALID_TOKEN_MAX_SUPPLY).
 @@testId("a-token-create-transaction-rejects-a-maximum-supply-of-0")
@@ -796,30 +761,6 @@ test "a token create transaction rejects a maximum supply of 0" {
     @@expectThrows(invalid-argument-error)
     TokenCreateTransaction{name: "test name", symbol: "test symbol", tokenType: TokenType.NON_FUNGIBLE_UNIQUE,
             treasuryAccountId: AccountId.fromString(value: "7.7.7"), supplyType: TokenSupplyType.FINITE, maxSupply: 0}
-}
-
-// Source: this spec (@@maxBytes(100)); the network limits a token name to 100 UTF-8 bytes (TOKEN_NAME_TOO_LONG).
-@@testId("a-token-update-transaction-rejects-a-name-longer-than-100-characters")
-test "a token update transaction rejects a name longer than 100 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenUpdateTransaction{tokenId: Address.fromString(address: "4.2.0"), name: TEXT_OF_101_CHARACTERS}
-}
-
-// Source: this spec (@@maxBytes(100)); the network limits a token symbol to 100 UTF-8 bytes (TOKEN_SYMBOL_TOO_LONG).
-@@testId("a-token-update-transaction-rejects-a-symbol-longer-than-100-characters")
-test "a token update transaction rejects a symbol longer than 100 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenUpdateTransaction{tokenId: Address.fromString(address: "4.2.0"), symbol: TEXT_OF_101_CHARACTERS}
-}
-
-// Source: this spec (@@maxBytes(100)); the network limits a memo to 100 UTF-8 bytes (MEMO_TOO_LONG).
-@@testId("a-token-update-transaction-rejects-a-memo-longer-than-100-characters")
-test "a token update transaction rejects a memo longer than 100 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenUpdateTransaction{tokenId: Address.fromString(address: "4.2.0"), tokenMemo: TEXT_OF_101_CHARACTERS}
 }
 
 // Source: this spec (@@min(1) of amount).
@@ -838,14 +779,6 @@ test "an NFT mint transaction rejects an empty list of metadata" {
     TokenMintNftTransaction{tokenId: Address.fromString(address: "4.2.0"), metadata: []}
 }
 
-// Source: this spec (@@maxSize(10): the network caps a mint at 10 NFTs, TOKEN_MAX_BATCH_SIZE_REACHED).
-@@testId("an-nft-mint-transaction-rejects-more-than-10-metadata-entries")
-test "an NFT mint transaction rejects more than 10 metadata entries" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenMintNftTransaction{tokenId: Address.fromString(address: "4.2.0"), metadata: ELEVEN_METADATA_ENTRIES}
-}
-
 // Source: this spec (@@min(1) of amount).
 @@testId("a-fungible-burn-transaction-rejects-an-amount-of-0")
 test "a fungible burn transaction rejects an amount of 0" {
@@ -860,14 +793,6 @@ test "an NFT burn transaction rejects an empty list of serials" {
     // when / then
     @@expectThrows(invalid-argument-error)
     TokenBurnNftTransaction{tokenId: Address.fromString(address: "4.2.0"), serials: []}
-}
-
-// Source: this spec (@@maxSize(10): the network caps a burn at 10 NFTs, TOKEN_MAX_BATCH_SIZE_REACHED).
-@@testId("an-nft-burn-transaction-rejects-more-than-10-serials")
-test "an NFT burn transaction rejects more than 10 serials" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenBurnNftTransaction{tokenId: Address.fromString(address: "4.2.0"), serials: ELEVEN_SERIALS}
 }
 
 // Source: the Java SDK (shouldBytes / shouldBytesFungible / shouldBytesNft of the TokenCreate, TokenUpdate,
@@ -909,34 +834,6 @@ test "every token lifecycle transaction survives toBytes and fromBytes unchanged
     }
 }
 
-// Source: this spec (@@maxSize(100) of metadata); HIP-646 and the consensus node (tokens.maxMetadataBytes = 100,
-// METADATA_TOO_LONG); the Python SDK (TokenCreateTransaction.set_metadata rejects more than 100 bytes).
-@@testId("a-token-create-transaction-rejects-metadata-longer-than-100-bytes")
-test "a token create transaction rejects metadata longer than 100 bytes" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateTransaction{name: "test name", symbol: "test symbol", tokenType: TokenType.FUNGIBLE_COMMON,
-            treasuryAccountId: AccountId.fromString(value: "7.7.7"), metadata: repeat(value: hex(text: "78"), count: 101)}
-}
-
-// Source: this spec (@@maxSize(100) of metadata); HIP-646 and the consensus node (tokens.maxMetadataBytes = 100).
-@@testId("a-token-update-transaction-rejects-metadata-longer-than-100-bytes")
-test "a token update transaction rejects metadata longer than 100 bytes" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenUpdateTransaction{tokenId: Address.fromString(address: "4.2.0"),
-            metadata: repeat(value: hex(text: "78"), count: 101)}
-}
-
-// Source: this spec (@@maxBytes(100) of name); the consensus node (tokens.maxTokenNameUtf8Bytes = 100,
-// TOKEN_NAME_TOO_LONG): 51 characters "ä" are 102 bytes of UTF-8.
-@@testId("a-token-create-transaction-rejects-a-name-of-more-than-100-utf-8-bytes")
-test "a token create transaction rejects a name of more than 100 UTF-8 bytes" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateTransaction{name: repeat(value: "ä", count: 51), symbol: "test symbol",
-            tokenType: TokenType.FUNGIBLE_COMMON, treasuryAccountId: AccountId.fromString(value: "7.7.7")}
-}
 ```
 
 ## Questions & Comments
@@ -983,17 +880,13 @@ test "a token create transaction rejects a name of more than 100 UTF-8 bytes" {
   into the lifecycle file. Tracked in [`missing-features.md`](../../docs/missing-features.md) section
   1.2.
 
-- **`TokenMint` / `TokenBurn` cap at 10 NFTs per transaction.** That is the current HAPI limit
-  (`TOKEN_MAX_BATCH_SIZE_REACHED`) and is encoded as `@@maxSize(10)` on the `metadata` and
-  `serials` lists. If a future HIP raises the cap (HIP-1300 jumbo transactions touch this area),
-  the annotation widens — callers that respected the previous cap remain valid.
 - **Clearing `autoRenewAccount` with `ZERO_ADDRESS` or `ZERO_ACCOUNT_ID`?** The description and the item above
   name `ZERO_ADDRESS` as the sentinel for `autoRenewAccount`, but the field is an `AccountId` and cannot hold an
   `Address`; [`ledger.md`](../base/ledger.md) defines `ZERO_ACCOUNT_ID` for exactly this field. Should the text name
   `ZERO_ACCOUNT_ID`? — open
 
 - **No size limit on the metadata of a minted NFT.** The network limits the metadata of each new serial to 100 bytes
-  (`tokens.nfts.maxMetadataBytes`), like the token metadata, which carries `@@maxSize(100)`. The entries of
+  (`tokens.nfts.maxMetadataBytes`), like the token metadata, which carries `@@configuredByNetwork(100, "tokens.maxMetadataBytes")`. The entries of
   `TokenMintNftTransaction.metadata` cannot be annotated today (no annotation on a type argument), and the same holds
   for the serial lists, whose entries the network requires to be at least 1. — open
 

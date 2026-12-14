@@ -556,6 +556,24 @@ The following annotations should be used:
   annotation by delegating to its native parser rather than by matching a pattern. Should be included if the value must
   be enforced at the SDK level.
 
+- `@@configuredByNetwork(default[, "setting"])`: Indicates a limit that the **network configures** and may change - the
+  UTF-8 length of a `string`, the size of `bytes`, the number of entries of a `list`, `set` or `map` (or of varargs),
+  the maximum of an integer. `default` (a non-negative integer) is the value of the setting by default; the optional
+  string names the setting (e.g. `"tokens.maxMetadataBytes"`). The SDK does **not** check it: the network rejects a
+  value that exceeds the limit with its own status. Every generated SDK documents the limit with one sentence, e.g.
+  "The network limits the length to a configurable number of UTF-8 bytes; the default is 100." Such a limit is
+  **never** written as `@@max`, `@@maxLength`, `@@maxBytes` or `@@maxSize` - an SDK that checks it fixes a value the
+  network can change, and a read model that carries it fails on a valid answer of a network with a higher limit. The two
+  together on one element are reported (`annotation.contradictory-bounds`). Lower bounds stay validation annotations
+  (`@@min(1) @@configuredByNetwork(100) limit: int32`). The same holds for a limit that a mirror node operator configures.
+
+  ```
+  Example {
+      @@immutable @@nullable @@configuredByNetwork(100) memo: string
+      @@immutable @@default([]) @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes
+  }
+  ```
+
 A value that violates one of these validation annotations (`@@min`, `@@max`, `@@multipleOf`, `@@minLength`,
 `@@maxLength`, `@@maxBytes`, `@@minSize`, `@@maxSize`, `@@pattern`, `@@urlPattern`) is rejected with the standard error `invalid-argument-error`, without a
 `@@throws` for it: when a value of the type is created, and when a parameter with such an annotation is passed. The
@@ -720,7 +738,7 @@ Rules:
 
 The following attribute annotations can be used on method parameters: `@@nullable`, `@@min(value)`, `@@max(value)`,
 `@@minLength(value)`, `@@maxLength(value)`, `@@maxBytes(value)`, `@@minSize(value)`, `@@maxSize(value)`,
-`@@pattern(regex)`, `@@urlPattern`, `@@hip("869"[, ...])`
+`@@pattern(regex)`, `@@urlPattern`, `@@configuredByNetwork(default[, "setting"])`, `@@hip("869"[, ...])`
 
 On a [varargs](#variable-arguments-varargs) parameter, `@@minSize(value)` and `@@maxSize(value)` constrain the number
 of passed arguments (e.g. `addSigners(@@minSize(1) signers: Key...)` requires at least one signer).

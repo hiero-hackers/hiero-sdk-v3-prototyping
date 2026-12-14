@@ -347,6 +347,31 @@ class SchemaParserTest {
         }
 
         @Test
+        void shouldDocumentLimitsConfiguredByTheNetwork() {
+            // WHEN
+            final Declaration.ComplexType type = single("""
+                    Foo {
+                        // a short label
+                        @@immutable @@configuredByNetwork(100) memo: string
+                        @@immutable @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes
+                        @@immutable @@configuredByNetwork(10) serials: list<int64>
+                        // finds things
+                        void find(@@configuredByNetwork(100) limit: int32, names: string...)
+                    }
+                    """, Declaration.ComplexType.class);
+
+            // THEN
+            assertThat(type.fields()).extracting(Field::documentation).containsExactly(
+                    "a short label\n\nThe network limits the length to a configurable number of UTF-8 bytes;"
+                            + " the default is 100.",
+                    "The network limits the size to a configurable number of bytes; the default is 100"
+                            + " (network setting `tokens.maxMetadataBytes`).",
+                    "The network limits the number of entries to a configurable maximum; the default is 10.");
+            assertThat(type.methods().getFirst().documentation()).isEqualTo("finds things\n\nThe network limits"
+                    + " the value of `limit` to a configurable maximum; the default is 100.");
+        }
+
+        @Test
         void shouldOnlyAttachTheCommentBlockDirectlyAboveTheDeclaration() {
             // WHEN a section comment is separated from the member comment by a blank line
             final Declaration.ComplexType type = single("""

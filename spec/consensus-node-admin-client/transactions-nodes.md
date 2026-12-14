@@ -118,9 +118,9 @@ type ServiceEndpoint {
 @@finalType
 NodeCreateTransaction extends Transaction<NodeCreateReceipt, NodeCreateTransaction> {
     @@immutable accountId: AccountId                                     // account that receives the node's staking rewards
-    @@immutable @@nullable @@maxBytes(100) description: string           // free-form description
-    @@immutable @@minSize(1) @@maxSize(10) gossipEndpoints: list<ServiceEndpoint>   // inter-node hashgraph gossip endpoints
-    @@immutable @@minSize(1) @@maxSize(8) serviceEndpoints: list<ServiceEndpoint>   // public gRPC endpoints for client transactions
+    @@immutable @@nullable @@configuredByNetwork(100, "nodes.nodeMaxDescriptionUtf8Bytes") description: string           // free-form description
+    @@immutable @@minSize(1) @@configuredByNetwork(10, "nodes.maxGossipEndpoint") gossipEndpoints: list<ServiceEndpoint>   // inter-node hashgraph gossip endpoints
+    @@immutable @@minSize(1) @@configuredByNetwork(8, "nodes.maxServiceEndpoint") serviceEndpoints: list<ServiceEndpoint>   // public gRPC endpoints for client transactions
     @@immutable gossipCaCertificate: bytes                               // X.509 DER bytes of the certificate that terminates mutual TLS for gossip
     @@immutable @@nullable grpcCertificateHash: bytes                    // SHA-384 of the certificate served on serviceEndpoints; clients can pin against this
     @@immutable adminAuthority: Authority                                    // required to update / delete the node; must co-sign this create
@@ -141,9 +141,9 @@ NodeCreateReceipt extends Receipt {
 NodeUpdateTransaction extends Transaction<NodeUpdateReceipt, NodeUpdateTransaction> {
     @@immutable @@min(0) nodeId: int64                                   // the node to update
     @@immutable @@nullable accountId: AccountId                          // when set, the new account's key must also sign
-    @@immutable @@nullable @@maxBytes(100) description: string           // new free-form description
-    @@immutable @@default([]) @@maxSize(10) gossipEndpoints: list<ServiceEndpoint>   // when not empty, replaces the entire list; empty leaves it unchanged
-    @@immutable @@default([]) @@maxSize(8) serviceEndpoints: list<ServiceEndpoint>   // when not empty, replaces the entire list; empty leaves it unchanged
+    @@immutable @@nullable @@configuredByNetwork(100, "nodes.nodeMaxDescriptionUtf8Bytes") description: string           // new free-form description
+    @@immutable @@default([]) @@configuredByNetwork(10, "nodes.maxGossipEndpoint") gossipEndpoints: list<ServiceEndpoint>   // when not empty, replaces the entire list; empty leaves it unchanged
+    @@immutable @@default([]) @@configuredByNetwork(8, "nodes.maxServiceEndpoint") serviceEndpoints: list<ServiceEndpoint>   // when not empty, replaces the entire list; empty leaves it unchanged
     @@immutable @@nullable gossipCaCertificate: bytes                    // new gossip CA certificate (X.509 DER bytes)
     @@immutable @@nullable grpcCertificateHash: bytes                    // new SHA-384 hash of the gRPC certificate
     @@immutable @@nullable adminAuthority: Authority                         // when set, the new key must also sign
@@ -185,16 +185,6 @@ values GOSSIP_CA_CERTIFICATE: bytes = utf8(text: "gossip CA certificate")
 
 values GRPC_CERTIFICATE_HASH: bytes = repeat(value: hex(text: "cd"), count: 48)
 
-// One endpoint beyond the @@maxSize(10) of the gossip endpoints (11 entries).
-values ELEVEN_ENDPOINTS: list<ServiceEndpoint> = [DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint),
-        DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint),
-        DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint),
-        DEFAULT(ServiceEndpoint)]
-
-// One endpoint beyond the @@maxSize(8) of the service endpoints (9 entries).
-values NINE_ENDPOINTS: list<ServiceEndpoint> = [DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint),
-        DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint),
-        DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint), DEFAULT(ServiceEndpoint)]
 ```
 
 ## Examples
@@ -476,53 +466,6 @@ test "a node delete transaction keeps its node id" {
     assertEquals(expected: 7, actual: transaction.nodeId)
 }
 
-// Source: this spec (@@maxSize(10)); HAPI node_create.proto (gossip_endpoint: "MUST NOT contain more than 10
-// entries"); the consensus node (nodes.maxGossipEndpoint = 10, GOSSIP_ENDPOINTS_EXCEEDED_LIMIT); the Java, JavaScript,
-// Go and Python SDKs reject more than 10 gossip endpoints.
-@@testId("a-node-create-transaction-with-more-than-10-gossip-endpoints-is-rejected")
-test "a node create transaction with more than 10 gossip endpoints is rejected" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    NodeCreateTransaction{accountId: DEFAULT(AccountId), gossipEndpoints: ELEVEN_ENDPOINTS,
-            serviceEndpoints: [NODE_DOMAIN_ENDPOINT], gossipCaCertificate: GOSSIP_CA_CERTIFICATE,
-            grpcCertificateHash: GRPC_CERTIFICATE_HASH, adminAuthority: DEFAULT(Authority)}
-}
-
-// Source: this spec (@@maxSize(8)); HAPI node_create.proto (service_endpoint: "MUST NOT contain more than 8
-// entries"); the consensus node (nodes.maxServiceEndpoint = 8, SERVICE_ENDPOINTS_EXCEEDED_LIMIT); the Java,
-// JavaScript, Go and Python SDKs reject more than 8 service endpoints.
-@@testId("a-node-create-transaction-with-more-than-8-service-endpoints-is-rejected")
-test "a node create transaction with more than 8 service endpoints is rejected" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    NodeCreateTransaction{accountId: DEFAULT(AccountId), gossipEndpoints: [DEFAULT(ServiceEndpoint)],
-            serviceEndpoints: NINE_ENDPOINTS, gossipCaCertificate: GOSSIP_CA_CERTIFICATE,
-            grpcCertificateHash: GRPC_CERTIFICATE_HASH, adminAuthority: DEFAULT(Authority)}
-}
-
-// Source: this spec (@@maxSize(10) and @@maxSize(8)); the Java SDK (NodeUpdateTransaction.setGossipEndpoints and
-// setServiceEndpoints reject more than 10 resp. 8 entries).
-@@testId("a-node-update-transaction-with-too-many-endpoints-is-rejected")
-test "a node update transaction with too many endpoints is rejected" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    NodeUpdateTransaction{nodeId: 7, gossipEndpoints: ELEVEN_ENDPOINTS}
-    @@expectThrows(invalid-argument-error)
-    NodeUpdateTransaction{nodeId: 7, serviceEndpoints: NINE_ENDPOINTS}
-}
-
-// Source: this spec (@@maxBytes(100) of description); the consensus node (nodes.nodeMaxDescriptionUtf8Bytes = 100,
-// INVALID_NODE_DESCRIPTION); the Java, Go and Python SDKs check the UTF-8 length: 34 characters "€" are 102 bytes.
-@@testId("a-node-create-transaction-with-a-description-of-more-than-100-utf-8-bytes-is-rejected")
-test "a node create transaction with a description of more than 100 UTF-8 bytes is rejected" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    NodeCreateTransaction{accountId: DEFAULT(AccountId), description: repeat(value: "€", count: 34),
-            gossipEndpoints: [DEFAULT(ServiceEndpoint)], serviceEndpoints: [NODE_DOMAIN_ENDPOINT],
-            gossipCaCertificate: GOSSIP_CA_CERTIFICATE, grpcCertificateHash: GRPC_CERTIFICATE_HASH,
-            adminAuthority: DEFAULT(Authority)}
-}
-
 // Source: the Java (NodeCreateTransactionTest.shouldBytes, NodeUpdateTransactionTest.shouldBytes,
 // NodeDeleteTransactionTest.shouldBytes), JavaScript, Go and Swift node transaction unit tests (to and from bytes).
 @@testId("node-transactions-survive-tobytes-and-frombytes")
@@ -594,9 +537,8 @@ test "node transactions survive toBytes and fromBytes" {
   endpoint, matching the current HAPI shape; if HIP-1046 evolves to a list, both
   `NodeCreate` and `NodeUpdate` need to grow accordingly. Tracked here for visibility.
 
-- **Further client-side limits of the current SDKs are not part of this API yet.** The endpoint lists carry the
-  limits of the network (`@@maxSize(10)` and `@@maxSize(8)`, defaults of `nodes.maxGossipEndpoint` and
-  `nodes.maxServiceEndpoint`, network settings that a network may change). Still open:
+- **Further client-side limits of the current SDKs are not part of this API yet.** The endpoint lists and the
+  description carry the limits of the network as `@@configuredByNetwork` (not checked by the SDK). Still open:
   - An empty `gossipCaCertificate` is rejected by the network (`INVALID_GOSSIP_CA_CERTIFICATE`) and by the Java, Go
     and Python SDKs: `@@minSize(1)` on both transactions?
   - A `nodeId` below 0 is rejected by the network (`INVALID_NODE_ID`) and by the Java SDK: `@@min(0)`?

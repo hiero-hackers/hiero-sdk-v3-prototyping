@@ -45,7 +45,11 @@ removed without renumbering the others.
 - Hiero Hooks (HIP-1195): `HookStoreTransaction`, `EvmHook`, `EvmHookCall`, `HookCreationDetails`, … Hooks also reach
   into existing transactions: v2 has hook-creation details on `AccountCreate` / `AccountUpdate` and
   `ContractCreate` / `ContractUpdate`, and `HookCall`s on the transfers of `TransferTransaction`. (The mirror node side
-  — hooks and hook storage of an account — is specified.)
+  — hooks and hook storage of an account — is specified.) Analysis of the V2 SDKs and a first V3 proposal:
+  [`hooks-analysis.md`](hooks-analysis.md).
+- **Deferred (2026-12-10), lowest priority:** no `HookStore` transaction on mainnet in the last ~20 months (only on
+  testnet), and the hook endpoints of the mirror node REST API are disabled on both public networks. Revisit when hooks
+  are used on mainnet.
 
 ### 1.8 Queries
 
@@ -116,6 +120,8 @@ fees of a transaction). Missing on the consensus-node side:
   `CustomRoyaltyFee` with `fallbackFee`) for `TokenCreate`, `TokenFeeScheduleUpdate` and `TopicCreate`;
 - `CustomFeeLimit` (HIP-991, for scheduled transactions and topic messages);
 - `AssessedCustomFee` in the record (§3.5).
+
+Analysis of the V2 SDKs and a first V3 proposal for the HTS part (HIP-18): [`custom-fees-analysis.md`](custom-fees-analysis.md).
 
 ### 3.5 Receipts and records
 
@@ -249,13 +255,14 @@ paid queries can be revisited now (ADR-0002).
 1. **SDK parity:** the write-side custom fees with
    `TokenFeeScheduleUpdate` (§3.3), the missing receipt and record fields (§3.5).
 2. **Architecture:** the record design (§3.5).
-3. **Modern HIPs:** hooks (HIP-1195), registered nodes (HIP-1137), jumbo transactions (HIP-1300), custom fees on
-   topics (HIP-991).
+3. **Modern HIPs:** registered nodes (HIP-1137), jumbo transactions (HIP-1300), custom fees on topics (HIP-991).
 4. **Mirror node:** the gRPC API (topic subscription, address book), the update of the pinned OpenAPI definition,
    typed conditions.
 5. **Client / infrastructure:** logger, address-book refresh, shard / realm persistence, client-wide payment and fee
    defaults, `Mnemonic`.
 6. **Enterprise:** the missing services (§5).
+7. **Deferred:** hooks (HIP-1195, §1.7) — not in use on mainnet; a first proposal exists in
+   [`hooks-analysis.md`](hooks-analysis.md).
 
 ---
 

@@ -82,7 +82,7 @@ ContractCreateParams {
     @@immutable @@nullable initialBalance: NativeToken<ANY, ANY>
     // Allows to update and delete the contract; without it the contract cannot be changed.
     @@immutable @@nullable adminAuthority: Authority
-    @@immutable @@nullable @@maxBytes(100) contractMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") contractMemo: string
     // The renewal period applied when the expiration approaches; the network default if absent.
     @@immutable @@nullable autoRenewPeriod: seconds
     // The account that pays for the renewal.
@@ -159,7 +159,8 @@ instance SmartContractServiceConfig = SmartContractServiceConfig{}
 
 Tests of `ContractCreateParams`, `Contract` and `SmartContractServiceConfig`. The methods of `SmartContractService` talk to the network and are not
 unit-tested here; the encoding of the arguments and the decoding of the results are tested with the types of `evm`. A
-violation of `@@min` or `@@maxBytes` is rejected with `invalid-argument-error`.
+violation of `@@min` is rejected with `invalid-argument-error`; the length of the memo is limited by the network, not by
+the SDK (`@@configuredByNetwork`).
 
 ```tests
 // Source: this spec (@@default and @@nullable of ContractCreateParams); the Python SDK (contract_create_transaction_test.py,
@@ -209,7 +210,7 @@ test "contract parameters keep the values they are created with" {
     assertEquals(expected: 10, actual: params.maxAutomaticTokenAssociations)
 }
 
-// Source: this spec (@@min(1) of gas and @@maxBytes(100) of contractMemo); HAPI limits a memo to 100 bytes, which
+// Source: this spec (@@min(1) of gas and @@configuredByNetwork(100) of contractMemo); HAPI limits a memo to 100 bytes, which
 // ASCII text of 100 characters is.
 @@testId("contract-parameters-accept-a-gas-of-1-and-a-memo-of-100-characters")
 test "contract parameters accept a gas of 1 and a memo of 100 characters" {
@@ -231,14 +232,6 @@ test "contract parameters reject a gas of 0" {
     // when / then
     @@expectThrows(invalid-argument-error)
     ContractCreateParams{gas: 0}
-}
-
-// Source: this spec (@@maxBytes(100) of contractMemo); HAPI limits a memo to 100 bytes.
-@@testId("contract-parameters-reject-a-memo-of-101-characters")
-test "contract parameters reject a memo of 101 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    ContractCreateParams{contractMemo: repeat(value: "a", count: 101)}
 }
 
 // Source: this spec (Contract is a value of its contract id).

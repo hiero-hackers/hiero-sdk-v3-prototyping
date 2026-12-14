@@ -22,8 +22,8 @@ requires {TokenSupplyType} from token
 // required.
 @@finalType
 TokenCreateParams {
-    @@immutable @@maxBytes(100) name: string
-    @@immutable @@maxBytes(100) symbol: string
+    @@immutable @@configuredByNetwork(100, "tokens.maxTokenNameUtf8Bytes") name: string
+    @@immutable @@configuredByNetwork(100, "tokens.maxSymbolUtf8Bytes") symbol: string
     // The account that receives the initial supply and every mint; the operator account if absent.
     @@immutable @@nullable treasuryAccountId: AccountId
     // The number of decimal places of the smallest unit (e.g. 6 for a currency like USDC).
@@ -37,9 +37,9 @@ TokenCreateParams {
     // When true, newly associated accounts start frozen; requires a freeze authority.
     @@immutable @@default(false) freezeDefault: bool
     // A short human-readable label of the token; none if absent.
-    @@immutable @@nullable @@maxBytes(100) tokenMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") tokenMemo: string
     // Opaque metadata of the token (e.g. an IPFS CID, a URL or a JSON manifest).
-    @@immutable @@default([]) @@maxSize(100) metadata: bytes
+    @@immutable @@default([]) @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes
     // When the token expires; the network default if absent.
     @@immutable @@nullable expirationTime: zonedDateTime
     // The renewal period applied when the expiration approaches; the network default if absent.
@@ -128,7 +128,8 @@ instance TokenCreateParams = TokenCreateParams{name: "Token Name", symbol: "TKN"
 ## Testing
 
 Tests of `TokenCreateParams`. The methods of `FungibleTokenService` talk to the network and are not unit-tested here.
-A value that violates a validation annotation (`@@maxBytes`, `@@min`) is rejected with `invalid-argument-error`.
+A value that violates a validation annotation (`@@min`) is rejected with `invalid-argument-error`; the lengths of name,
+symbol, memo and metadata are limited by the network, not by the SDK (`@@configuredByNetwork`).
 
 ```tests
 // Source: this spec (@@default and @@nullable of TokenCreateParams); the Python SDK
@@ -210,7 +211,7 @@ test "token parameters keep the values they are created with" {
     assertEquals(expected: authority, actual: params.metadataAuthority)
 }
 
-// Source: this spec (@@maxBytes(100) of name, symbol and tokenMemo); HAPI limits them to 100 bytes, which ASCII text
+// Source: this spec (@@configuredByNetwork(100) of name, symbol and tokenMemo); HAPI limits them to 100 bytes, which ASCII text
 // of 100 characters is.
 @@testId("a-name-a-symbol-and-a-memo-of-100-characters-are-accepted")
 test "a name, a symbol and a memo of 100 characters are accepted" {
@@ -238,30 +239,6 @@ test "a finite token accepts a max supply of 1" {
     assertEquals(expected: 1, actual: params.maxSupply)
 }
 
-// Source: this spec (@@maxBytes(100) of name); HAPI limits a token name to 100 bytes.
-@@testId("token-parameters-reject-a-name-of-101-characters")
-test "token parameters reject a name of 101 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateParams{name: repeat(value: "a", count: 101), symbol: "TKN"}
-}
-
-// Source: this spec (@@maxBytes(100) of symbol); HAPI limits a token symbol to 100 bytes.
-@@testId("token-parameters-reject-a-symbol-of-101-characters")
-test "token parameters reject a symbol of 101 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateParams{name: "Token Name", symbol: repeat(value: "a", count: 101)}
-}
-
-// Source: this spec (@@maxBytes(100) of tokenMemo); HAPI limits a memo to 100 bytes.
-@@testId("token-parameters-reject-a-memo-of-101-characters")
-test "token parameters reject a memo of 101 characters" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateParams{name: "Token Name", symbol: "TKN", tokenMemo: repeat(value: "a", count: 101)}
-}
-
 // Source: this spec (@@min(1) of maxSupply).
 @@testId("a-finite-token-rejects-a-max-supply-of-0")
 test "a finite token rejects a max supply of 0" {
@@ -270,29 +247,6 @@ test "a finite token rejects a max supply of 0" {
     TokenCreateParams{name: "Token Name", symbol: "TKN", supplyType: TokenSupplyType.FINITE, maxSupply: 0}
 }
 
-// Source: this spec (@@maxSize(100) of metadata); HIP-646 and the consensus node (tokens.maxMetadataBytes = 100).
-@@testId("token-parameters-reject-metadata-longer-than-100-bytes")
-test "token parameters reject metadata longer than 100 bytes" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCreateParams{name: "Token Name", symbol: "TKN", metadata: repeat(value: hex(text: "78"), count: 101)}
-}
-
-// Source: this spec (@@maxBytes(100) of name); the consensus node (tokens.maxTokenNameUtf8Bytes = 100): 50 characters
-// "ä" are 100 bytes of UTF-8, 51 are 102.
-@@testId("token-parameters-count-the-name-in-utf-8-bytes")
-test "token parameters count the name in UTF-8 bytes" {
-    // given
-    let name = repeat(value: "ä", count: 50)
-
-    // when
-    let params = TokenCreateParams{name: name, symbol: "TKN"}
-
-    // then
-    assertEquals(expected: name, actual: params.name)
-    @@expectThrows(invalid-argument-error)
-    TokenCreateParams{name: repeat(value: "ä", count: 51), symbol: "TKN"}
-}
 ```
 
 ## Questions & Comments

@@ -156,7 +156,7 @@ abstraction TokenRepository {
     // full name) cannot be combined with `accountId` or `tokenId`, and its results are not paginated.
     // Maps to GET /api/v1/tokens.
     @@async @@throws(mirror-node-error)
-    Page<Token> findAll(accountId: list<string>, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<Token> findAll(accountId: list<string>, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable @@minLength(3) @@maxLength(100) name: string, @@nullable order: Order,
             @@nullable publicKey: string, tokenId: list<string>, type: list<TokenType>)
 
@@ -181,7 +181,7 @@ abstraction TokenRepository {
     // Maps to GET /api/v1/tokens/{tokenId}/balances.
     @@async @@throws(mirror-node-error)
     Page<Balance> getBalances(tokenId: Address, accountBalance: list<string>, accountId: list<string>,
-            @@nullable accountPublicKey: string, @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order,
+            @@nullable accountPublicKey: string, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order,
             timestamp: list<string>)
 
     // The balance of the token held by the account. Maps to GET /api/v1/tokens/{tokenId}/balances.

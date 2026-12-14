@@ -189,7 +189,7 @@ abstraction Transaction<$$Receipt extends Receipt, $$Self extends Transaction<$$
   
   @@nullable maxTransactionFee: NativeToken<ANY, ANY>
   @@nullable validDuration: seconds
-  @@nullable @@maxBytes(100) memo: string
+  @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") memo: string
 
   PackedTransaction<$$Receipt, $$Self> pack(payer: Account, nodes: list<AccountId>)  
     

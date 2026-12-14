@@ -198,7 +198,7 @@ abstraction TransactionRepository {
     // The transactions, filtered by account, consensus time, type, result and balance modification.
     // Maps to GET /api/v1/transactions.
     @@async @@throws(mirror-node-error)
-    Page<TransactionInfo> findAll(accountId: list<string>, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<TransactionInfo> findAll(accountId: list<string>, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, timestamp: list<string>, @@nullable transactionType: TransactionType,
             @@nullable result: TransactionResult, @@nullable type: BalanceModification)
 

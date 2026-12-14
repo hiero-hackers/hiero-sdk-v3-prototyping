@@ -80,7 +80,7 @@ TokenWipeFungibleTransaction extends TokenWipeTransaction<TokenWipeFungibleTrans
 // Wipes NON_FUNGIBLE_UNIQUE serials held by the account.
 @@finalType
 TokenWipeNftTransaction extends TokenWipeTransaction<TokenWipeNftTransaction> {
-    @@immutable @@minSize(1) @@maxSize(10) serials: list<int64>     // serials held by accountId; the protocol caps the list at 10 per transaction
+    @@immutable @@minSize(1) @@configuredByNetwork(10, "tokens.nfts.maxBatchSizeWipe") serials: list<int64>     // serials held by accountId
 }
 
 @@finalType
@@ -161,20 +161,13 @@ TokenUnpauseReceipt extends Receipt {
 @@finalType
 TokenUpdateNftsTransaction extends Transaction<TokenUpdateNftsReceipt, TokenUpdateNftsTransaction> {
     @@immutable tokenId: Address
-    @@immutable @@minSize(1) @@maxSize(10) serials: list<int64>   // serials to update; protocol cap 10 per transaction
-    @@immutable @@nullable @@maxSize(100) metadata: bytes           // new per-serial metadata (≤ 100 bytes); null → leave unchanged
+    @@immutable @@minSize(1) @@configuredByNetwork(10, "tokens.nfts.maxBatchSizeUpdate") serials: list<int64>   // serials to update
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.nfts.maxMetadataBytes") metadata: bytes           // new per-serial metadata; null → leave unchanged
 }
 
 @@finalType
 TokenUpdateNftsReceipt extends Receipt {
 }
-```
-
-## Default Instances for Testing
-
-```
-// One serial beyond the @@maxSize(10) of the serials of an NFT wipe and an NFT metadata update (the serials 1 to 11).
-values ELEVEN_SERIALS: list<int64> = range(start: 1, end: 12)
 ```
 
 ## Examples
@@ -345,15 +338,6 @@ test "an NFT wipe transaction rejects an empty list of serials" {
             accountId: AccountId.fromString(value: "0.6.9"), serials: []}
 }
 
-// Source: this spec (@@maxSize(10): the network caps a wipe at 10 NFTs).
-@@testId("an-nft-wipe-transaction-rejects-more-than-10-serials")
-test "an NFT wipe transaction rejects more than 10 serials" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenWipeNftTransaction{tokenId: Address.fromString(address: "4.2.0"),
-            accountId: AccountId.fromString(value: "0.6.9"), serials: ELEVEN_SERIALS}
-}
-
 // Source: this spec (@@minSize(1)); the Python SDK (test_build_transaction_body_validation_errors of
 // TokenUpdateNftsTransaction: "Missing serial numbers").
 @@testId("an-nft-metadata-update-rejects-an-empty-list-of-serials")
@@ -361,24 +345,6 @@ test "an NFT metadata update rejects an empty list of serials" {
     // when / then
     @@expectThrows(invalid-argument-error)
     TokenUpdateNftsTransaction{tokenId: Address.fromString(address: "4.2.0"), serials: []}
-}
-
-// Source: this spec (@@maxSize(10): the network caps an update at 10 NFTs).
-@@testId("an-nft-metadata-update-rejects-more-than-10-serials")
-test "an NFT metadata update rejects more than 10 serials" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenUpdateNftsTransaction{tokenId: Address.fromString(address: "4.2.0"), serials: ELEVEN_SERIALS}
-}
-
-// Source: this spec (@@maxSize(100)); HIP-657 (NFT metadata of at most 100 bytes); the Python SDK
-// (test_build_transaction_body_validation_errors of TokenUpdateNftsTransaction: b"x" * 101).
-@@testId("an-nft-metadata-update-rejects-metadata-longer-than-100-bytes")
-test "an NFT metadata update rejects metadata longer than 100 bytes" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenUpdateNftsTransaction{tokenId: Address.fromString(address: "4.2.0"), serials: [8, 9, 10],
-            metadata: repeat(value: hex(text: "78"), count: 101)}
 }
 
 // Source: the Java SDK (shouldBytes / shouldBytesFungible / shouldBytesNft of the TokenWipe, TokenFreeze,

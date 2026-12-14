@@ -95,7 +95,7 @@ TopicCreateParams {
     @@immutable @@nullable adminAuthority: Authority
     // Allows to submit messages; without it anybody can submit messages.
     @@immutable @@nullable submitAuthority: Authority
-    @@immutable @@nullable @@maxBytes(100) topicMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") topicMemo: string
     // The renewal period applied when the expiration approaches; the network default if absent.
     @@immutable @@nullable autoRenewPeriod: seconds
     // The account that pays for the renewal; it must sign the creation.
@@ -119,9 +119,9 @@ TopicService {
     // The same as createTopic with TopicCreateParams that have only these values.
     @@throws(service-error) Topic createTopic()
 
-    @@throws(service-error) Topic createTopic(@@maxBytes(100) memo: string)
+    @@throws(service-error) Topic createTopic(@@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") memo: string)
 
-    @@throws(service-error) Topic createTopic(adminAuthority: Authority, @@maxBytes(100) memo: string)
+    @@throws(service-error) Topic createTopic(adminAuthority: Authority, @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") memo: string)
 
     // Create a topic with the given parameters: the general form of the methods above, for every option of a new
     // topic.
@@ -187,7 +187,7 @@ instance TopicServiceConfig = TopicServiceConfig{}
 ## Testing
 
 Tests of `TopicCreateParams`, `Topic`, `TopicMessage` and `TopicServiceConfig`. The methods of `TopicService` talk to the network and are
-not unit-tested here. A memo of more UTF-8 bytes than its `@@maxBytes` is rejected with `invalid-argument-error`. Points in time
+not unit-tested here. The length of a memo is limited by the network, not by the SDK (`@@configuredByNetwork`). Points in time
 have millisecond precision, the precision every target language can hold.
 
 ```tests
@@ -231,7 +231,7 @@ test "topic parameters keep the values they are created with" {
     assertEquals(expected: autoRenewAccount, actual: params.autoRenewAccount)
 }
 
-// Source: this spec (@@maxBytes(100) of topicMemo); HAPI limits a memo to 100 bytes, which ASCII text of 100
+// Source: this spec (@@configuredByNetwork(100) of topicMemo); HAPI limits a memo to 100 bytes, which ASCII text of 100
 // characters is.
 @@testId("a-topic-memo-of-100-characters-is-accepted")
 test "a topic memo of 100 characters is accepted" {
@@ -243,14 +243,6 @@ test "a topic memo of 100 characters is accepted" {
 
     // then
     assertEquals(expected: memo, actual: params.topicMemo)
-}
-
-// Source: this spec (@@maxBytes(100) of topicMemo); HAPI limits a memo to 100 bytes.
-@@testId("a-topic-memo-of-101-characters-is-rejected")
-test "a topic memo of 101 characters is rejected" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TopicCreateParams{topicMemo: repeat(value: "a", count: 101)}
 }
 
 // Source: hiero-enterprise-java (Topic, and the Mirror Node fixture topic.json of MirrorNodeJsonConverterTest: topic

@@ -78,7 +78,7 @@ abstraction ScheduleRepository {
     // The schedules of the network, filtered by the creating account and the schedule id. Maps to
     // GET /api/v1/schedules.
     @@async @@throws(mirror-node-error)
-    Page<Schedule> findAll(accountId: list<string>, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<Schedule> findAll(accountId: list<string>, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, scheduleId: list<string>)
 }
 

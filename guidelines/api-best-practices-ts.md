@@ -426,6 +426,7 @@ must keep the identical reference type (`Long`) and only the nullability annotat
 | `@@minSize(n)` / `@@maxSize(n)` | the size of a list, set, map or `Uint8Array` | `RangeError` |
 | `@@pattern(re)` | `!new RegExp(re).test(value)` | `RangeError` |
 | `@@urlPattern` | `!isAbsoluteUrl(value)` | `RangeError` |
+| `@@configuredByNetwork(n)` | no check: the network enforces the limit; the TSDoc of the attribute (or of the method, for a parameter) names it and its default | – |
 | `@@immutable` | no setter is generated | — |
 | `@@deprecated` | a `@deprecated` tag in the TSDoc comment | — |
 

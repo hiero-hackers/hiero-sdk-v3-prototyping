@@ -247,7 +247,7 @@ NetworkRepository {
     // The network's consensus-node list (address book), filtered by the address-book file and the node id.
     // Maps to GET /api/v1/network/nodes.
     @@async @@throws(mirror-node-error)
-    Page<NetworkNode> nodes(fileId: list<string>, @@nullable @@min(1) @@max(100) limit: int32, nodeId: list<string>,
+    Page<NetworkNode> nodes(fileId: list<string>, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, nodeId: list<string>,
             @@nullable order: Order)
 
     // The registered nodes of the network. Maps to GET /api/v1/network/registered-nodes.
@@ -256,7 +256,7 @@ NetworkRepository {
 
     // The registered nodes of the network, filtered by id and type. Maps to GET /api/v1/network/registered-nodes.
     @@async @@throws(mirror-node-error)
-    Page<RegisteredNode> registeredNodes(@@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order,
+    Page<RegisteredNode> registeredNodes(@@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order,
             registeredNodeId: list<string>, @@nullable type: RegisteredNodeType)
 
     // Estimate the fee for a candidate transaction (HIP-1313). The transaction is passed as its

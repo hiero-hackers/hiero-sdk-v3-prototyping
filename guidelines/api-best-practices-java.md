@@ -1629,6 +1629,8 @@ The `@@min(value)`, `@@max(value)`, `@@multipleOf(value)`, `@@minLength(value)`,
 (`@@minSize`/`@@maxSize` check `size()` of a collection or `length` of a `byte[]`, `@@maxBytes` checks
 `value.getBytes(StandardCharsets.UTF_8).length`): Checks based on the value must be added to the constructor and setter
 methods. Attributes annotated with any of those annotations must never be set directly in the field declaration.
+`@@configuredByNetwork` is not one of them: the network enforces the limit, so no check is generated; the Javadoc of the
+attribute (or of the method, for a parameter) names the limit and its default.
 The following example shows how to implement this annotation:
 
 ```java

@@ -23,7 +23,7 @@ FileCreateParams {
     @@immutable @@nullable authority: Authority
     // When the file expires; the network default if absent.
     @@immutable @@nullable expirationTime: zonedDateTime
-    @@immutable @@nullable @@maxBytes(100) fileMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") fileMemo: string
 }
 
 FileService {
@@ -76,8 +76,8 @@ instance FileCreateParams = FileCreateParams{}
 ## Testing
 
 Tests of `FileCreateParams`. The methods of `FileService` talk to the network and are not unit-tested here (among them
-the splitting of large contents into chunks). A memo of more UTF-8 bytes than its `@@maxBytes` is rejected with
-`invalid-argument-error`.
+the splitting of large contents into chunks). The length of a memo is limited by the network, not
+by the SDK (`@@configuredByNetwork`).
 
 ```tests
 // Source: this spec (@@default and @@nullable of FileCreateParams, "Nothing is required"); hiero-enterprise-java
@@ -136,7 +136,7 @@ test "file parameters keep an expiration time given without other values" {
     assertNull(actual: params.fileMemo)
 }
 
-// Source: this spec (@@maxBytes(100) of fileMemo); HAPI limits a memo to 100 bytes, which ASCII text of 100
+// Source: this spec (@@configuredByNetwork(100) of fileMemo); HAPI limits a memo to 100 bytes, which ASCII text of 100
 // characters is.
 @@testId("a-file-memo-of-100-characters-is-accepted")
 test "a file memo of 100 characters is accepted" {
@@ -150,13 +150,6 @@ test "a file memo of 100 characters is accepted" {
     assertEquals(expected: memo, actual: params.fileMemo)
 }
 
-// Source: this spec (@@maxBytes(100) of fileMemo); HAPI limits a memo to 100 bytes.
-@@testId("a-file-memo-of-101-characters-is-rejected")
-test "a file memo of 101 characters is rejected" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    FileCreateParams{fileMemo: repeat(value: "a", count: 101)}
-}
 ```
 
 ## Questions & Comments

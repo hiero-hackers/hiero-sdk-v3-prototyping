@@ -34,7 +34,8 @@ API.
   every query parameter in the order of the OpenAPI definition. A parameter that accepts the operators
   `eq`/`ne`/`gt`/`gte`/`lt`/`lte` (and may be repeated) is a `list<string>` in REST syntax - a collection must not be
   `@@nullable`, so an empty list means "not sent". Every other parameter is `@@nullable` with its own type and the
-  constraints of the OpenAPI definition (`@@min(1) @@max(100) limit`). The string conditions trade type safety for
+  constraints of the OpenAPI definition (`@@min(1) limit`; its maximum of 100 is a setting of the mirror node,
+  `@@configuredByNetwork(100)`, mirror node setting `hiero.mirror.rest.response.limit.max`). The string conditions trade type safety for
   coverage; a typed condition model is the next step once everything is covered.
 
 ## API Schema

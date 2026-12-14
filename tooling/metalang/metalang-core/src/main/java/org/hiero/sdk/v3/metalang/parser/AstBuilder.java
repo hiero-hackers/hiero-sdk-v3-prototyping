@@ -28,6 +28,7 @@ import org.hiero.sdk.v3.metalang.ast.TypeRef;
 import org.hiero.sdk.v3.metalang.diagnostic.SourceLocation;
 import org.hiero.sdk.v3.metalang.grammar.MetaLangLexer;
 import org.hiero.sdk.v3.metalang.grammar.MetaLangParser;
+import org.hiero.sdk.v3.metalang.semantic.NetworkLimits;
 import org.hiero.sdk.v3.metalang.source.SchemaSource;
 
 /**
@@ -310,17 +311,39 @@ final class AstBuilder {
     }
 
     private Declaration.Function function(final MetaLangParser.FunctionDeclContext ctx) {
+        final List<Parameter> parameters = parameters(ctx.parameterList());
         final Method method = new Method(identifier(ctx.identifier()), annotations(ctx.annotation()),
-                typeRef(ctx.typeRef()), typeParameters(ctx.typeParameters()), parameters(ctx.parameterList()),
-                MethodSyntax.CLASSIC, documentation(ctx), location(ctx.identifier().start));
+                typeRef(ctx.typeRef()), typeParameters(ctx.typeParameters()), parameters,
+                MethodSyntax.CLASSIC, withNetworkLimits(documentation(ctx), parameters), location(ctx.identifier().start));
         return new Declaration.Function(method);
     }
 
     // --- members ---------------------------------------------------------------------------------
 
     private Field field(final MetaLangParser.FieldDeclContext ctx) {
-        return new Field(identifier(ctx.identifier()), annotations(ctx.annotation()), typeRef(ctx.typeRef()),
-                documentation(ctx), location(ctx.identifier().start));
+        final List<Annotation> annotations = annotations(ctx.annotation());
+        final TypeRef type = typeRef(ctx.typeRef());
+        final String documentation = NetworkLimits.sentence(annotations, type, false, null)
+                .map(sentence -> NetworkLimits.append(documentation(ctx), sentence))
+                .orElseGet(() -> documentation(ctx));
+        return new Field(identifier(ctx.identifier()), annotations, type, documentation,
+                location(ctx.identifier().start));
+    }
+
+    /**
+     * The documentation of a method or function with the limits configured by the network of its parameters
+     * ({@code @@configuredByNetwork}), one sentence per parameter.
+     */
+    private static String withNetworkLimits(final String documentation, final List<Parameter> parameters) {
+        String result = documentation;
+        for (final Parameter parameter : parameters) {
+            final java.util.Optional<String> sentence = NetworkLimits.sentence(parameter.annotations(),
+                    parameter.type(), parameter.varargs(), parameter.name());
+            if (sentence.isPresent()) {
+                result = NetworkLimits.append(result, sentence.get());
+            }
+        }
+        return result;
     }
 
     private Method method(final MetaLangParser.MethodDeclContext ctx) {
@@ -328,7 +351,8 @@ final class AstBuilder {
             case MetaLangParser.WithReturnMethodContext m -> method(m.returningMethodDecl());
             case MetaLangParser.NoReturnMethodContext m -> new Method(identifier(m.identifier()),
                     annotations(m.annotation()), new TypeRef.Void(location(m.identifier().start)),
-                    typeParameters(m.typeParameters()), parameters(m.parameterList()), MethodSyntax.MISSING_RETURN, documentation(m),
+                    typeParameters(m.typeParameters()), parameters(m.parameterList()), MethodSyntax.MISSING_RETURN,
+                    withNetworkLimits(documentation(m), parameters(m.parameterList())),
                     location(m.identifier().start));
             default -> throw new IllegalStateException("Unexpected method form: " + ctx.getClass());
         };
@@ -339,11 +363,13 @@ final class AstBuilder {
             case MetaLangParser.ClassicMethodContext m -> new Method(identifier(m.identifier()),
                     annotations(m.annotation()), typeRef(m.typeRef()), typeParameters(m.typeParameters()),
                     parameters(m.parameterList()),
-                    MethodSyntax.CLASSIC, documentation(m), location(m.identifier().start));
+                    MethodSyntax.CLASSIC, withNetworkLimits(documentation(m), parameters(m.parameterList())),
+                    location(m.identifier().start));
             case MetaLangParser.TrailingReturnMethodContext m -> new Method(identifier(m.identifier()),
                     annotations(m.annotation()), typeRef(m.typeRef()), typeParameters(m.typeParameters()),
                     parameters(m.parameterList()),
-                    MethodSyntax.TRAILING_RETURN, documentation(m), location(m.identifier().start));
+                    MethodSyntax.TRAILING_RETURN, withNetworkLimits(documentation(m), parameters(m.parameterList())),
+                    location(m.identifier().start));
             default -> throw new IllegalStateException("Unexpected method form: " + ctx.getClass());
         };
     }

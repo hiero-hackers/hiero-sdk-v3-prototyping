@@ -90,7 +90,7 @@ abstraction TopicRepository {
     // The messages of a topic, filtered by sequence number and consensus time. Maps to
     // GET /api/v1/topics/{topicId}/messages.
     @@async @@throws(mirror-node-error)
-    Page<TopicMessage> getMessages(topicId: Address, @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order,
+    Page<TopicMessage> getMessages(topicId: Address, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order,
             @@nullable @@min(0) sequenceNumber: int64, timestamp: list<string>)
 
     // The message of a topic with the given sequence number.

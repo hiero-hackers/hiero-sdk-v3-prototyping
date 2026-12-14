@@ -29,6 +29,7 @@ public enum KnownAnnotation {
     MAX_SIZE("maxSize", Arguments.ONE_NON_NEGATIVE_INTEGER, ElementKind.FIELD, ElementKind.PARAMETER),
     PATTERN("pattern", Arguments.ONE_STRING, ElementKind.FIELD, ElementKind.PARAMETER),
     URL_PATTERN("urlPattern", Arguments.NONE, ElementKind.FIELD, ElementKind.PARAMETER),
+    CONFIGURED_BY_NETWORK("configuredByNetwork", Arguments.NETWORK_LIMIT, ElementKind.FIELD, ElementKind.PARAMETER),
     THREAD_SAFE("threadSafe", Arguments.OPTIONAL_NAME, ElementKind.FIELD, ElementKind.METHOD,
             ElementKind.COMPLEX_TYPE, ElementKind.ABSTRACTION, ElementKind.ENUM),
     ASYNC("async", Arguments.NONE, ElementKind.METHOD, ElementKind.FUNCTION),
@@ -88,6 +89,11 @@ public enum KnownAnnotation {
         ONE_STRING,
         /** One or more HIP numbers as strings, e.g. {@code @@hip("869", "1046")}. */
         HIP_NUMBERS,
+        /**
+         * A non-negative integer default, optionally followed by the name of the network setting as a string, e.g.
+         * {@code @@configuredByNetwork(100, "tokens.maxMetadataBytes")}.
+         */
+        NETWORK_LIMIT,
         /** One or more bare names. */
         NAMES,
         /** Two or more bare names. */

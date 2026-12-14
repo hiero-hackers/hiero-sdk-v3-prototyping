@@ -22,6 +22,7 @@ import org.hiero.sdk.v3.metalang.generator.Hips;
 import org.hiero.sdk.v3.metalang.semantic.BuiltinType;
 import org.hiero.sdk.v3.metalang.semantic.KnownAnnotation;
 import org.hiero.sdk.v3.metalang.semantic.KnownAnnotation.ElementKind;
+import org.hiero.sdk.v3.metalang.semantic.NetworkLimits;
 import org.hiero.sdk.v3.metalang.semantic.ResolvedType;
 import org.hiero.sdk.v3.metalang.semantic.SpecModel;
 
@@ -160,6 +161,12 @@ final class AnnotationCheck implements Check {
             case HIP_NUMBERS -> !args.isEmpty() && args.stream().allMatch(a -> a instanceof Literal.StringLiteral s
                     && Hips.isNumber(s.value()))
                     ? null : "takes one or more HIP numbers as strings, e.g. @@hip(\"869\")";
+            case NETWORK_LIMIT -> !args.isEmpty() && args.size() <= 2
+                    && args.getFirst() instanceof Literal.NumberLiteral n && INTEGER.matcher(n.text()).matches()
+                    && (args.size() == 1 || (args.get(1) instanceof Literal.StringLiteral setting
+                    && !setting.value().isBlank()))
+                    ? null : "takes a non-negative integer default and optionally the name of the network setting,"
+                    + " e.g. @@configuredByNetwork(100, \"tokens.maxMetadataBytes\")";
             case NAMES -> !args.isEmpty() && args.stream().allMatch(a -> a instanceof Literal.NameLiteral)
                     ? null : "takes one or more names";
             case AT_LEAST_TWO_NAMES -> args.size() >= 2 && args.stream().allMatch(AnnotationCheck::isSimpleName)
@@ -267,6 +274,20 @@ final class AnnotationCheck implements Check {
                                 + (builtin != null && builtin.category() == BuiltinType.Category.STRING
                                 ? "; use @@" + annotation.name().replace("Size", "Length") : ""),
                                 annotation.location());
+                    }
+                }
+                case NetworkLimits.ANNOTATION -> {
+                    if (!NetworkLimits.applicable(builtin, varargs)) {
+                        out.report(Rule.ANNOTATION_VALUE_TYPE, "@@configuredByNetwork requires a string, bytes,"
+                                + " list, set, map, varargs or integer type, not '" + describe(type, varargs) + "'",
+                                annotation.location());
+                    }
+                    for (final String fixed : List.of("max", "maxLength", "maxBytes", "maxSize")) {
+                        if (element.annotation(fixed).isPresent()) {
+                            out.report(Rule.ANNOTATION_CONTRADICTORY_BOUNDS, "@@configuredByNetwork and @@" + fixed
+                                    + " both limit the value; a limit the network configures is not fixed with @@"
+                                    + fixed, annotation.location());
+                        }
                     }
                 }
                 case "pattern", "urlPattern" -> {

@@ -93,7 +93,7 @@ TokenAirdropReceipt extends Receipt {
 // must sign. Protocol cap 10 per transaction; no duplicates.
 @@finalType
 TokenClaimAirdropTransaction extends Transaction<TokenClaimAirdropReceipt, TokenClaimAirdropTransaction> {
-    @@immutable @@minSize(1) @@maxSize(10) pendingAirdrops: list<PendingAirdrop>
+    @@immutable @@minSize(1) @@configuredByNetwork(10, "tokens.maxAllowedPendingAirdropsToClaim") pendingAirdrops: list<PendingAirdrop>
 }
 
 @@finalType
@@ -104,7 +104,7 @@ TokenClaimAirdropReceipt extends Receipt {
 // must sign. Protocol cap 10 per transaction; no duplicates.
 @@finalType
 TokenCancelAirdropTransaction extends Transaction<TokenCancelAirdropReceipt, TokenCancelAirdropTransaction> {
-    @@immutable @@minSize(1) @@maxSize(10) pendingAirdrops: list<PendingAirdrop>
+    @@immutable @@minSize(1) @@configuredByNetwork(10, "tokens.maxAllowedPendingAirdropsToCancel") pendingAirdrops: list<PendingAirdrop>
 }
 
 @@finalType
@@ -116,57 +116,12 @@ TokenCancelAirdropReceipt extends Receipt {
 @@finalType
 TokenRejectTransaction extends Transaction<TokenRejectReceipt, TokenRejectTransaction> {
     @@immutable @@nullable owner: AccountId                          // the holder returning the tokens; defaults to the payer when unset
-    @@immutable @@minSize(1) @@maxSize(10) rejections: list<TokenReference>
+    @@immutable @@minSize(1) @@configuredByNetwork(10, "ledger.tokenRejects.maxLen") rejections: list<TokenReference>
 }
 
 @@finalType
 TokenRejectReceipt extends Receipt {
 }
-```
-
-## Default Instances for Testing
-
-```
-// One pending airdrop beyond the @@maxSize(10) of a claim or a cancel: the ten fungible airdrops of the tokens 0.0.8000
-// to 0.0.8009 and an eleventh of the token 0.0.9999 from 0.0.8001 to 0.0.8002, as in the Python SDK
-// (token_airdrop_claim_test, test_cannot_exceed_max_airdrops).
-values ELEVEN_PENDING_AIRDROPS: list<PendingAirdrop> = [
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8000")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8001")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8002")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8003")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8004")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8005")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8006")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8007")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8008")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.8009")},
-        PendingAirdrop{senderId: AccountId.fromString(value: "0.0.8001"), receiverId: AccountId.fromString(value: "0.0.8002"),
-                tokenId: Address.fromString(address: "0.0.9999")}]
-
-// One token reference beyond the @@maxSize(10) of a token reject: the fungible tokens 0.0.8000 to 0.0.8010.
-values ELEVEN_TOKEN_REFERENCES: list<TokenReference> = [
-        TokenReference{tokenId: Address.fromString(address: "0.0.8000")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8001")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8002")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8003")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8004")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8005")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8006")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8007")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8008")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8009")},
-        TokenReference{tokenId: Address.fromString(address: "0.0.8010")}]
 ```
 
 ## Examples
@@ -381,14 +336,6 @@ test "a claim airdrop transaction rejects an empty list of pending airdrops" {
     TokenClaimAirdropTransaction{pendingAirdrops: []}
 }
 
-// Source: this spec (@@maxSize(10)); the Python SDK (token_airdrop_claim_test, test_cannot_exceed_max_airdrops).
-@@testId("a-claim-airdrop-transaction-rejects-more-than-10-pending-airdrops")
-test "a claim airdrop transaction rejects more than 10 pending airdrops" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenClaimAirdropTransaction{pendingAirdrops: ELEVEN_PENDING_AIRDROPS}
-}
-
 // Source: this spec (@@minSize(1)); the network rejects an empty cancel with EMPTY_PENDING_AIRDROP_ID_LIST (the Java
 // SDK, TokenAirdropCancelIntegrationTest "Cannot cancel the tokens with empty list").
 @@testId("a-cancel-airdrop-transaction-rejects-an-empty-list-of-pending-airdrops")
@@ -398,14 +345,6 @@ test "a cancel airdrop transaction rejects an empty list of pending airdrops" {
     TokenCancelAirdropTransaction{pendingAirdrops: []}
 }
 
-// Source: this spec (@@maxSize(10), the same protocol cap as a claim).
-@@testId("a-cancel-airdrop-transaction-rejects-more-than-10-pending-airdrops")
-test "a cancel airdrop transaction rejects more than 10 pending airdrops" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenCancelAirdropTransaction{pendingAirdrops: ELEVEN_PENDING_AIRDROPS}
-}
-
 // Source: this spec (@@minSize(1)); the network rejects a reject without references with EMPTY_TOKEN_REFERENCE_LIST
 // (the Java SDK, TokenRejectIntegrationTest "Cannot Reject a Token when Token Or NFT ID is not set").
 @@testId("a-token-reject-transaction-rejects-an-empty-list-of-references")
@@ -413,16 +352,6 @@ test "a token reject transaction rejects an empty list of references" {
     // when / then
     @@expectThrows(invalid-argument-error)
     TokenRejectTransaction{rejections: []}
-}
-
-// Source: this spec (@@maxSize(10)); the network rejects 11 references with TOKEN_REFERENCE_LIST_SIZE_LIMIT_EXCEEDED
-// (the Java SDK, TokenRejectIntegrationTest "Cannot Reject a Token when executing TokenReject and Token Reference List
-// Size Exceeded", and the same test of the Go, JavaScript, Python, Rust and Swift SDKs).
-@@testId("a-token-reject-transaction-rejects-more-than-10-references")
-test "a token reject transaction rejects more than 10 references" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenRejectTransaction{rejections: ELEVEN_TOKEN_REFERENCES}
 }
 
 // Source: the Java SDK (shouldBytes / shouldBytesNoSetters of the TokenAirdrop, TokenClaimAirdrop, TokenCancelAirdrop

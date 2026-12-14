@@ -67,7 +67,7 @@ FileCreateTransaction extends Transaction<FileCreateReceipt, FileCreateTransacti
     @@immutable @@default([]) contents: bytes                  // initial content; further bytes via FileAppend
     @@immutable @@nullable authority: Authority                    // write-access authorization; an all-must-sign rule is an AuthorityList
     @@immutable @@nullable expirationTime: zonedDateTime       // when the file expires; SDK default if unset
-    @@immutable @@nullable @@maxBytes(100) fileMemo: string    // short, human-readable label
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") fileMemo: string    // short, human-readable label
 }
 
 @@finalType
@@ -96,7 +96,7 @@ FileUpdateTransaction extends Transaction<FileUpdateReceipt, FileUpdateTransacti
     @@immutable @@nullable contents: bytes                     // when set, replaces the entire file contents
     @@immutable @@nullable authority: Authority                    // write-access authorization; an all-must-sign rule is an AuthorityList
     @@immutable @@nullable expirationTime: zonedDateTime       // when set, extends (or sets) the expiration time
-    @@immutable @@nullable @@maxBytes(100) fileMemo: string    // when set, replaces the memo
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") fileMemo: string    // when set, replaces the memo
 }
 
 @@finalType

@@ -80,7 +80,7 @@ abstraction NftRepository {
     // The NFTs owned by the account, filtered by serial number, spender and token. A `serialNumber` condition needs
     // a single `tokenId`. Maps to GET /api/v1/accounts/{idOrAliasOrEvmAddress}/nfts.
     @@async @@throws(mirror-node-error)
-    Page<Nft> findByOwner(ownerId: AccountId, @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order,
+    Page<Nft> findByOwner(ownerId: AccountId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order,
             serialNumber: list<string>, spenderId: list<string>, tokenId: list<string>)
 
     // The NFTs of the type. Maps to GET /api/v1/tokens/{tokenId}/nfts.
@@ -89,7 +89,7 @@ abstraction NftRepository {
 
     // The NFTs of the type, filtered by owner and serial number. Maps to GET /api/v1/tokens/{tokenId}/nfts.
     @@async @@throws(mirror-node-error)
-    Page<Nft> findByType(tokenId: Address, accountId: list<string>, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<Nft> findByType(tokenId: Address, accountId: list<string>, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, serialNumber: list<string>)
 
     // The NFT, or null if the mirror node does not know it.
@@ -109,7 +109,7 @@ abstraction NftRepository {
     // Maps to GET /api/v1/tokens/{tokenId}/nfts/{serialNumber}/transactions.
     @@async @@throws(mirror-node-error)
     Page<NftTransactionTransfer> findTransactionHistory(tokenId: Address, @@min(1) serialNumber: int64,
-            @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order, timestamp: list<string>)
+            @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order, timestamp: list<string>)
 
     // The NFT types of the network. Maps to GET /api/v1/tokens (type NON_FUNGIBLE_UNIQUE) and
     // GET /api/v1/tokens/{tokenId} per type.

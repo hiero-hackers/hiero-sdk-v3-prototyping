@@ -257,7 +257,8 @@ points to keep specs valid and consistent:
 - **Annotations use a `@@` prefix.** Common ones: `@@immutable`, `@@nullable`, `@@deprecated`, `@@default(v)`,
   `@@hip("869")` (the Hiero Improvement Proposal an element comes from: a `@see` link in the API docs, a `hip:869`
   tag on its tests), `@@static`, `@@async`,
-  `@@streaming`, `@@throws(...)`, `@@threadSafe[(group)]`, validation (`@@min/@@max/@@minLength/...`), and type-level
+  `@@streaming`, `@@throws(...)`, `@@threadSafe[(group)]`, validation (`@@min/@@max/@@minLength/...`; a limit the network
+  configures is `@@configuredByNetwork(default[, "setting"])` instead: documented, never checked), and type-level
   `@@oneOf(...)`, `@@oneOrNoneOf(...)`, `@@finalType`.
 - Abstract types use `abstraction`; inheritance uses `extends`; enums use `enum`.
 

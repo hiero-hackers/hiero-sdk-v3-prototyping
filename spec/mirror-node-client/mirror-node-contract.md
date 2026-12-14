@@ -294,7 +294,7 @@ ContractRepository {
 
     // The contracts of the network, filtered by their id. Maps to GET /api/v1/contracts.
     @@async @@throws(mirror-node-error)
-    Page<Contract> findAll(contractId: list<string>, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<Contract> findAll(contractId: list<string>, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order)
 
     // The contract with the given id, with its bytecode. Maps to GET /api/v1/contracts/{contractIdOrAddress}.
@@ -314,7 +314,7 @@ ContractRepository {
     // block; `internal` includes the child transactions. Maps to GET /api/v1/contracts/{contractIdOrAddress}/results.
     @@async @@throws(mirror-node-error)
     Page<ContractResult> findResults(contractId: ContractId, blockHash: list<string>, blockNumber: list<string>,
-            @@nullable from: AccountId, @@nullable internal: bool, @@nullable @@min(1) @@max(100) limit: int32,
+            @@nullable from: AccountId, @@nullable internal: bool, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, timestamp: list<string>, @@nullable @@min(0) transactionIndex: int32)
 
     // The storage slots of a contract and their current values.
@@ -325,7 +325,7 @@ ContractRepository {
     // The storage slots of a contract, filtered by slot, and their values at the given consensus time.
     // Maps to GET /api/v1/contracts/{contractIdOrAddress}/state.
     @@async @@throws(mirror-node-error)
-    Page<ContractState> findState(contractId: ContractId, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<ContractState> findState(contractId: ContractId, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, slot: list<string>, timestamp: list<string>)
 
     // The result of the execution of a contract at the given consensus time, with its logs and state changes.
@@ -347,7 +347,7 @@ ContractRepository {
     // Maps to GET /api/v1/contracts/results.
     @@async @@throws(mirror-node-error)
     Page<ContractResult> findAllResults(@@nullable from: AccountId, blockHash: list<string>, blockNumber: list<string>,
-            @@nullable hbar: bool, @@nullable internal: bool, @@nullable @@min(1) @@max(100) limit: int32,
+            @@nullable hbar: bool, @@nullable internal: bool, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, timestamp: list<string>, @@nullable @@min(0) transactionIndex: int32)
 
     // The result of the contract execution of a transaction, given by its transaction id or Ethereum transaction hash,
@@ -370,7 +370,7 @@ ContractRepository {
     // Maps to GET /api/v1/contracts/results/{transactionIdOrHash}/actions.
     @@async @@throws(mirror-node-error)
     Page<ContractAction> findActions(transactionIdOrHash: string, index: list<string>,
-            @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order)
+            @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order)
 
     // The opcode trace of the execution of a transaction, with the stack of each step.
     // Maps to GET /api/v1/contracts/results/{transactionIdOrHash}/opcodes.
@@ -391,7 +391,7 @@ ContractRepository {
     // Maps to GET /api/v1/contracts/{contractIdOrAddress}/results/logs.
     @@async @@throws(mirror-node-error)
     Page<ContractLog> findLogs(contractId: ContractId, index: list<string>,
-            @@nullable @@min(1) @@max(100) limit: int32, @@nullable order: Order, timestamp: list<string>,
+            @@nullable @@min(1) @@configuredByNetwork(100) limit: int32, @@nullable order: Order, timestamp: list<string>,
             topic0: list<string>, topic1: list<string>, topic2: list<string>, topic3: list<string>)
 
     // The log events emitted by all contracts. Maps to GET /api/v1/contracts/results/logs.
@@ -401,7 +401,7 @@ ContractRepository {
     // The log events emitted by all contracts, filtered by position, consensus time, topics (each in hex) and
     // transaction hash. Maps to GET /api/v1/contracts/results/logs.
     @@async @@throws(mirror-node-error)
-    Page<ContractLog> findAllLogs(index: list<string>, @@nullable @@min(1) @@max(100) limit: int32,
+    Page<ContractLog> findAllLogs(index: list<string>, @@nullable @@min(1) @@configuredByNetwork(100) limit: int32,
             @@nullable order: Order, timestamp: list<string>, topic0: list<string>, topic1: list<string>,
             topic2: list<string>, topic3: list<string>, transactionHash: list<string>)
 

@@ -111,7 +111,7 @@ ContractCreateTransaction extends Transaction<ContractCreateReceipt, ContractCre
     @@immutable @@nullable initialBalance: NativeToken<ANY, ANY>
     // Allows to update and delete the contract; without it the contract cannot be changed. MUST sign if set.
     @@immutable @@nullable adminAuthority: Authority
-    @@immutable @@nullable @@maxBytes(100) contractMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") contractMemo: string
     @@immutable @@nullable autoRenewPeriod: seconds                 // the renewal period; the network default if unset
     @@immutable @@nullable autoRenewAccount: AccountId              // the account that pays for the renewal; MUST sign if set
     @@immutable @@nullable maxAutomaticTokenAssociations: int32     // -1: unlimited
@@ -148,7 +148,7 @@ ContractExecuteReceipt extends Receipt {
 ContractUpdateTransaction extends Transaction<ContractUpdateReceipt, ContractUpdateTransaction> {
     @@immutable contractId: ContractId                              // the contract that is updated
     @@immutable @@nullable adminAuthority: Authority                // the new admin authority; the new one MUST sign as well
-    @@immutable @@nullable @@maxBytes(100) contractMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") contractMemo: string
     @@immutable @@nullable expirationTime: zonedDateTime            // a later expiration time; cannot be earlier than the current one
     @@immutable @@nullable autoRenewPeriod: seconds
     @@immutable @@nullable autoRenewAccount: AccountId              // the new account MUST sign; ZERO_ACCOUNT_ID removes it

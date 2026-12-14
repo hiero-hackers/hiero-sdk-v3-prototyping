@@ -55,8 +55,8 @@ requires {PaidQuery} from consensusnode.queries
 type TokenInfo {
     @@immutable tokenId: Address
     @@immutable type: TokenType                                 // FUNGIBLE_COMMON | NON_FUNGIBLE_UNIQUE
-    @@immutable @@maxBytes(100) name: string
-    @@immutable @@maxBytes(100) symbol: string
+    @@immutable @@configuredByNetwork(100, "tokens.maxTokenNameUtf8Bytes") name: string
+    @@immutable @@configuredByNetwork(100, "tokens.maxSymbolUtf8Bytes") symbol: string
     @@immutable @@default(0) decimals: int32                    // smallest-unit precision; 0 for NON_FUNGIBLE_UNIQUE
     @@immutable totalSupply: int64                              // current total supply, in the smallest indivisible unit
     @@immutable treasuryAccountId: AccountId                    // account holding the supply pool
@@ -301,24 +301,6 @@ test "an NFT info keeps the time at which its serial was minted" {
 
     // then
     assertEquals(expected: toZonedDateTime(text: "2019-04-01T22:42:22Z"), actual: info.creationTime)
-}
-
-// Source: this spec (@@maxBytes(100) name).
-@@testId("a-token-info-with-a-name-of-101-characters-is-rejected")
-test "a token info with a name of 101 characters is rejected" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenInfo{tokenId: DEFAULT, type: TokenType.FUNGIBLE_COMMON, name: repeat(value: "a", count: 101), symbol: "F",
-            totalSupply: 1000, treasuryAccountId: DEFAULT, supplyType: TokenSupplyType.INFINITE, expirationTime: DEFAULT}
-}
-
-// Source: this spec (@@maxBytes(100) symbol).
-@@testId("a-token-info-with-a-symbol-of-101-characters-is-rejected")
-test "a token info with a symbol of 101 characters is rejected" {
-    // when / then
-    @@expectThrows(invalid-argument-error)
-    TokenInfo{tokenId: DEFAULT, type: TokenType.FUNGIBLE_COMMON, name: "ffff", symbol: repeat(value: "a", count: 101),
-            totalSupply: 1000, treasuryAccountId: DEFAULT, supplyType: TokenSupplyType.INFINITE, expirationTime: DEFAULT}
 }
 
 // Source: this spec (@@min(1) serial: serials start at 1); the Java SDK (TokenNftInfoIntegrationTest: the network
