@@ -30,7 +30,7 @@ modules depend (ADR-0007).
 guidelines/
   api-guideline.md              # THE meta-language: syntax + cross-cutting API best practices. Read this first.
   test-language.md              # DRAFT: the language of `tests` blocks in a spec's `## Testing`, from which unit
-                                #   tests are generated per language (analysis: docs/spec-defined-tests.md). Parsed,
+                                #   tests are generated per language (analysis: docs/archive/spec-defined-tests.md). Parsed,
                                 #   resolved (test.* rules) and generated for Java (`<Spec>SpecTest`) and TypeScript
                                 #   (`<spec>.spec.test.ts`) so far
   api-best-practices-java.md    # How meta-language concepts map to idiomatic Java
@@ -70,7 +70,7 @@ sdk-java/
   impl/                         # THE Java SDK: a copy of sdk-java/generated (same Maven coordinates and JPMS modules,
                                 #   tests included) without generator header and @Generated, maintained BY HAND -
                                 #   stub bodies are filled in place, helpers live in non-exported `internal`
-                                #   packages. Tracked in git. See docs/rebuilding-the-spike.md.
+                                #   packages. Tracked in git. See docs/runbooks/rebuilding-the-spike.md.
   tck/generated/                # Generated from tooling/tck/bindings and the converter catalogue (`metalang tck
                                 #   generate`, scripts/tck-java.sh). contract/: interfaces the runtime implements;
                                 #   server/: the TCK server, compiled against API + contract only.
@@ -164,8 +164,10 @@ spec/                           # The actual V3 public-API specifications, writt
 
 scripts/                        # generate-<lang>.sh / generate-all.sh (generate + build), clean.sh, tck-java.sh,
                                 #   tck-ts.sh; documented in scripts/README.md
-docs/                           # ADRs (docs/adr), analyses and runbooks (spec-defined-tests.md,
-                                #   rebuilding-the-spike.md, tck-binding.md, ...)
+docs/                           # Index in docs/README.md. adr/ (decisions), missing-features.md (backlog), TODO.md,
+                                #   proposals/ (drafts not yet in spec/), analysis/ (measurements, input for open
+                                #   decisions), runbooks/ (how things work today: rebuilding-the-spike.md,
+                                #   tck-binding.md, pipeline.html), archive/ (done or superseded, kept as background)
 
 tooling/                        # Everything that is neither a specification nor one of the language SDKs
 
@@ -183,7 +185,7 @@ tooling/openapi/                # The OpenAPI definitions of the REST APIs, pinn
                                 #   response field; deviations in their Design Notes). update.sh re-fetches,
                                 #   sources.json pins; an automatic coverage check is still open (README.md).
 
-tooling/tck/                    # The language-NEUTRAL parts of the TCK spike (see docs/tck-binding.md); everything
+tooling/tck/                    # The language-NEUTRAL parts of the TCK spike (see docs/runbooks/tck-binding.md); everything
                                 #   language-specific lives in sdk-<lang>/tck/
   bindings/                     #   bindings of TCK methods to the API (`bindings` code blocks in Markdown)
   solo.env, run-tck.sh          #   TCK configuration for a local Solo network (the default) and the script that runs
@@ -325,7 +327,7 @@ TCK binds 54 of its 64 methods (`tooling/tck/bindings`); `./mvnw -f impl verify 
 the build against a local Solo network. The last module of every build of `impl`, `impl/test-report`, renders the
 results of all tests (with the profile also the TCK) as `sdk-java/impl/target/test-report/index.html`; the module
 `impl/coverage` renders the JaCoCo code coverage of the unit tests (`sdk-java/impl/target/coverage/unit`) and, with the
-profile, of the TCK run (`tck`) and of both together (`all`). [`docs/rebuilding-the-spike.md`](docs/rebuilding-the-spike.md) is the
+profile, of the TCK run (`tck`) and of both together (`all`). [`docs/runbooks/rebuilding-the-spike.md`](docs/runbooks/rebuilding-the-spike.md) is the
 runbook: how the copy was made, file inventory, filled stubs, build and verify, the TCK, and the traps.
 
 Four spec problems made the implementation harder than it should be; they are recorded in the `## Questions &

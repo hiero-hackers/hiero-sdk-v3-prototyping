@@ -1,5 +1,7 @@
 # Tests defined in the specs: analysis
 
+> **Archived.** Implemented as the test language, see [`guidelines/test-language.md`](../../guidelines/test-language.md).
+
 Can a spec file (`spec/*.md`) define tests in a small, language-neutral DSL, from which every language gets
 deterministically generated unit tests? This document collects what the repository already has, what exists elsewhere,
 what unit tests look like in the target languages, and sketches a DSL that fits. It is an analysis, not a decision.
@@ -26,7 +28,7 @@ what unit tests look like in the target languages, and sketches a DSL that fits.
   expressions with statements, operators and a closed list of built-in functions. That reuses parser, resolver and
   the three existing literal/expression renderers, and the validator can type-check every test against the model before
   any language exists. Tests are offline unit tests only; start with Java. The language is defined
-  in [`guidelines/test-language.md`](../guidelines/test-language.md).
+  in [`guidelines/test-language.md`](../../guidelines/test-language.md).
 
 ## What exists in this repository
 
@@ -99,7 +101,7 @@ and it drifts: nothing notices when an example stops matching the schema.
 
 ### The TCK binding (network behaviour, cross-language)
 
-`docs/tck-binding.md` binds the methods of the Hiero TCK to the API; servers are generated for Java and TypeScript. The
+`docs/runbooks/tck-binding.md` binds the methods of the Hiero TCK to the API; servers are generated for Java and TypeScript. The
 TCK covers network behaviour through a JSON-RPC server. It does not cover local behaviour (parsing, encoding,
 conversion), and its test cases live in the TCK repository, not in the specs.
 
@@ -168,7 +170,7 @@ The differences a generator has to bridge, independent of syntax:
 ## Sketch of a test DSL
 
 > The language that followed from this sketch is defined in
-> [`guidelines/test-language.md`](../guidelines/test-language.md). It goes beyond the sketch: it adds arithmetic,
+> [`guidelines/test-language.md`](../../guidelines/test-language.md). It goes beyond the sketch: it adds arithmetic,
 > `if`/`else`, `for` and a closed list of built-in functions, and defines their semantics for every language (see
 > "Scope" below).
 
@@ -308,7 +310,7 @@ test support module `sdk-java/test-support`) and TypeScript (`TsSpecTestGenerato
 against the Java implementation `sdk-java/impl`. TypeScript has no implementation yet, so its spec tests fail at the
 stubs.
 
-1. **The guideline** — done as a draft: [`guidelines/test-language.md`](../guidelines/test-language.md) defines
+1. **The guideline** — done as a draft: [`guidelines/test-language.md`](../../guidelines/test-language.md) defines
    syntax, semantics, built-in functions and validation rules.
 2. **Grammar and resolver** in `metalang-core`: a `tests` entry rule in `MetaLang.g4` that reuses the existing
    `expression` rule, new AST nodes, and a type checker built on `InstanceResolver` (scoped variables, operators,

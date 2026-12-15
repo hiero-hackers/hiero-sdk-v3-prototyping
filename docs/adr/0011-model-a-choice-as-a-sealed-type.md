@@ -32,7 +32,7 @@ sentinels. Each distinct meaning is its own type or variant."
 
 ### What was measured
 
-The options were worked through in `docs/oneof-collections.md` and applied to a copy of the whole `spec/` tree:
+The options were worked through and applied to a copy of the whole `spec/` tree:
 after the change `metalang validate` reports **0 errors** (before: 4), the Java generator produces 595 files with
 nothing deferred, the generated Maven project builds with `-Xlint:all -Werror`, and caller code compiles against it,
 including an exhaustive `switch` without a `default`. The decision was stress-tested in a `/grill-me` session that
@@ -115,8 +115,6 @@ Rejected alternatives:
 - ~~Record the two mappings in the language guides~~ — done for Rust, TypeScript and Python; the Java and Go
   guides already describe what their generators emit.
 - Describe in the SPI how two API types map to one HAPI body (`TokenMintTransactionBody`).
-- Fold the working papers `docs/oneof-collections.md` and `docs/oneof-collections-in-code.md` into this ADR and the
-  guideline, then delete them.
 - **Revisit when** a language is added whose type system cannot express a closed set, or when `@@oneOf` turns out to
   be unnecessary for the remaining scalar sites as well.
 
@@ -135,5 +133,3 @@ Rejected alternatives:
 - `tooling/protobuf/consensus-node/services/token_mint.proto`, `crypto_approve_allowance.proto` — no protobuf
   `oneof`; `repeated` fields have no presence
 - [protobuf.dev — Field presence](https://protobuf.dev/programming-guides/field_presence/) (accessed 2026-10-15)
-- Working papers with the full comparison and the compiled per-language examples:
-  `docs/oneof-collections.md`, `docs/oneof-collections-in-code.md`

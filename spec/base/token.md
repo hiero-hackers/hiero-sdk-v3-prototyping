@@ -23,9 +23,9 @@ This namespace is intentionally narrow today: it carries only the two enums that
 read side ([`mirrornode.token`](../mirror-node-client/mirror-node-token.md)) need exactly the same
 value set, so the enums live here to avoid duplication and to keep the two surfaces in lock-step.
 
-This namespace is also the natural future home for the typed identifier types tracked in
-[`missing-features.md`](../../docs/missing-features.md) section 3.1 — `TokenId`, `NftId` (token id +
-serial), and `PendingAirdropId` — once those are promoted from the generic `Address` placeholder.
+This namespace is also the natural future home for the typed identifier types V3 does not have yet — `TokenId`,
+`NftId` (token id + serial), and `PendingAirdropId` — once those are promoted from the generic `Address` placeholder
+(see *Questions & Comments*).
 
 ## API Schema
 

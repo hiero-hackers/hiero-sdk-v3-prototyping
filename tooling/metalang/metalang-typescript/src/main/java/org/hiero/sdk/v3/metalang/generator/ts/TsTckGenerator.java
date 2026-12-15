@@ -27,7 +27,7 @@ import org.hiero.sdk.v3.metalang.tck.TckSpecifications;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Generates the TypeScript TCK server (see {@code docs/tck-binding.md} and ADR-0007) as two npm packages:
+ * Generates the TypeScript TCK server (see {@code docs/runbooks/tck-binding.md} and ADR-0007) as two npm packages:
  * <ul>
  *   <li>{@code contract} ({@code <scope>/tck-contract}): the contract with the hand-written runtime — interfaces and
  *       types only. {@code Converters} is derived from the converter catalogue;</li>

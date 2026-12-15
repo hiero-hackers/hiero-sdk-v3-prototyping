@@ -10,7 +10,7 @@ The V3 API is specified once in the meta-language (`spec/`) and translated into 
 
 - **Support types** that appear in the generated API but that no spec declares — e.g. the thread-safety annotation,
   the streaming types (`HieroStream`, `StreamItem`, …), `Duration` in TypeScript, `BoxFuture` in Rust.
-- **Runtimes** that generated code calls but cannot derive — e.g. the TCK server ([`tck-binding.md`](../tck-binding.md)),
+- **Runtimes** that generated code calls but cannot derive — e.g. the TCK server,
   whose request handlers are generated from bindings, while the JSON-RPC server, the value converters and `setup`
   are written per language.
 
@@ -128,7 +128,7 @@ runtime. How the implementation is found is language-specific.
 
 **References:**
 
-- [`tck-binding.md`](../tck-binding.md) — TCK bindings, contract (`sdk-java/tck/generated/contract`), runtime
+- TCK: bindings (`tooling/tck/bindings`), contract (`sdk-java/tck/generated/contract`), runtime
   (`sdk-java/tck/runtime`) and server (`sdk-java/tck/generated/server`)
 - `sdk-java/support` — Java support module; `tooling/metalang/metalang-java/.../generator/java/SupportFiles.java`
 - `sdk-ts/support` — TypeScript support package; `ts.support` in `sdk-ts/generator.properties`

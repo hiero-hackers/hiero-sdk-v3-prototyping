@@ -1,6 +1,6 @@
 # Token Custom Fees (HIP-18): Analysis of the V2 SDKs and a First V3 API Proposal
 
-Status: **draft proposal**, not yet part of `spec/`. Covers the HTS part of [`missing-features.md`](missing-features.md)
+Status: **draft proposal**, not yet part of `spec/`. Covers the HTS part of [`missing-features.md`](../missing-features.md)
 §3.3. Custom fees on topics (HIP-991) and `CustomFeeLimit` are deferred: on mainnet, 1 of the 1000 newest topics
 (2026-11-11 to 2026-12-10) has custom fees, while 40 of the 300 newest tokens do (measured 2026-12-10 via the public
 mirror node). The model below is designed so that HIP-991 can be added without a break (§5).
@@ -310,7 +310,7 @@ var fixed = new FixedFee(collector, new TokenFeeAmount(ZERO_ADDRESS, 10));
    (`tokens.maxCustomFeesAllowed`) that can change, and a limit the network configures is not fixed in the API. The
    network rejects too many with `CUSTOM_FEES_LIST_TOO_LONG`. With the new annotation the field becomes
    `@@configuredByNetwork(10, "tokens.maxCustomFeesAllowed") customFees: list<CustomFee>`: documented, not checked
-   (see [`size-annotations-audit.md`](size-annotations-audit.md)).
+   (see [`size-annotations-audit.md`](../archive/size-annotations-audit.md)).
 5. **`allCollectorsAreExempt` on topics.** Topic fees (HIP-991) do not have the flag. Leave it on `CustomFee` with a
    rule, or move it to the token fees?
 6. **Mirror node alignment.**

@@ -430,8 +430,7 @@ values EIP55_ADDRESSES: list<string> = ["0x52908400098527886E0F7030069857D2E4169
 ## Testing
 
 Tests of the ids, written as given / when / then. The checksums are those of HIP-15 for the ledger ids of mainnet
-(`0`), testnet (`1`) and previewnet (`2`); the comment above each test names its source. See
-`docs/sdk-unit-test-analysis.md` for where the SDKs test the same.
+(`0`), testnet (`1`) and previewnet (`2`); the comment above each test names its source.
 
 ```tests
 // Source: HIP-15 (the checksum belongs to every entity id and to its ledger); the vectors of HIP15_CHECKSUMS.

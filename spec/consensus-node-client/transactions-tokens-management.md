@@ -44,8 +44,8 @@ Updating a token's custom-fee schedule (gated by `feeScheduleAuthority`) is not 
 
 - `TokenFeeScheduleUpdate` belongs to this group conceptually (gated by `feeScheduleAuthority`) but
   is **not specified here** — its sole payload is the custom-fee schedule, which depends on the
-  write-side `CustomFee` hierarchy that does not yet exist (tracked in
-  [`missing-features.md`](../../docs/missing-features.md) §3.3). It lands once that hierarchy does.
+  write-side `CustomFee` hierarchy that does not yet exist. It lands once that hierarchy does (see
+  *Questions & Comments*).
 - The token key type `Authority` is specified in [`authority.md`](../base/authority.md).
 - `TokenWipe` mixing fungible and NFT payloads is rejected by the network; the `@@oneOf` makes it
   statically checkable.

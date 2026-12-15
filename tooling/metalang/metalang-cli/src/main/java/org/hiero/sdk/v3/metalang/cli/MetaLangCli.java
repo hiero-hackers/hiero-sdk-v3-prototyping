@@ -123,7 +123,7 @@ public final class MetaLangCli {
                                                   exists (default: error)
 
             Options for 'tck generate' (generates the contract with the runtime and the TCK server from the bindings
-            into <output>/contract and <output>/server, see docs/tck-binding.md):
+            into <output>/contract and <output>/server, see docs/runbooks/tck-binding.md):
               --language=java|ts                  target language (required)
               --bindings=<dir>                    directory of the bindings files (required), e.g. tck/bindings
               --output=<dir>                      output directory (required; created if missing)

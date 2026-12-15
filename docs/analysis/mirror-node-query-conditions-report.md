@@ -166,6 +166,6 @@ The probe script and the raw results of both networks are in the Hiero SDK V3 pr
 - `tooling/openapi/probe-mirror-node-conditions.py`: run it with
   `python3 -I probe-mirror-node-conditions.py [--base <mirror node>/api/v1] --markdown <file>`. It is read-only and
   uses only the Python standard library.
-- `docs/mirror-node-query-conditions-results-mainnet.md` and `docs/mirror-node-query-conditions-results-testnet.md`:
+- `docs/analysis/mirror-node-query-conditions-results-mainnet.md` and `docs/analysis/mirror-node-query-conditions-results-testnet.md`:
   the raw results.
-- `docs/mirror-node-query-conditions.md`: the full analysis.
+- `docs/analysis/mirror-node-query-conditions.md`: the full analysis.

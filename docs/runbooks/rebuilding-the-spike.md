@@ -153,8 +153,8 @@ files. `verify` is enough:
 ./mvnw -f impl verify -Ptck
 ```
 
-The bindings cover 54 of the 64 TCK methods (`metalang tck check`, see `docs/tck-binding.md`); the TCK skips the
-others (`-32601`). Against a local Solo network about 1,590 of the 2,327 TCK tests pass (`docs/test-comparison-v2.md`).
+The bindings cover 54 of the 64 TCK methods (`metalang tck check`, see `docs/runbooks/tck-binding.md`); the TCK skips the
+others (`-32601`). Against a local Solo network about 1,590 of the 2,327 TCK tests pass (`docs/archive/test-comparison-v2.md`).
 Offline, the server can be checked with calls that need no network (`setup` succeeds, a transaction fails only at the
 connection):
 

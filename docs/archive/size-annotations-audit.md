@@ -1,5 +1,7 @@
 # Audit: Size and Range Annotations vs. Network Settings
 
+> **Archived.** Implemented with `@@configuredByNetwork` (2026-12-10), see [`guidelines/api-guideline.md`](../../guidelines/api-guideline.md).
+
 Status: **implemented** (2026-12-10). The limits of §1 are now `@@configuredByNetwork(default[, "setting"])` (see
 `guidelines/api-guideline.md`): not checked by the SDK, documented with their default in every generated SDK. The
 `@@maxSize(100)` of §2 is removed, and the spec tests that expected a client-side rejection are deleted.

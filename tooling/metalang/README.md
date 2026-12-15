@@ -238,7 +238,7 @@ java -jar tooling/metalang/target/metalang-0.1.0-SNAPSHOT-cli.jar check --langua
 ### Generate the TCK server and check its coverage
 
 The bindings in `tooling/tck/bindings` map the methods of the [Hiero TCK](https://github.com/hiero-ledger/hiero-sdk-tck) to the
-API (see [`tck-binding.md`](../../docs/tck-binding.md)). `tck generate --language=java` generates two Maven projects:
+API (see [`tck-binding.md`](../../docs/runbooks/tck-binding.md)). `tck generate --language=java` generates two Maven projects:
 
 - `<output>/contract` (`hiero-sdk-tck-contract`): the contract with the runtime — interfaces and records only. The
   `Converters` interface is derived from the converter catalogue; `TckRuntime` declares JSON access, execution and the
@@ -293,7 +293,7 @@ node tck/generated/server/dist/main.js
 ```
 
 `tooling/tck/run-tck.sh java|ts` starts a server and runs the TCK against it on a local Solo network (see
-[`tck-binding.md`](../../docs/tck-binding.md), "Running the TCK").
+[`tck-binding.md`](../../docs/runbooks/tck-binding.md), "Running the TCK").
 
 ### List all rules
 

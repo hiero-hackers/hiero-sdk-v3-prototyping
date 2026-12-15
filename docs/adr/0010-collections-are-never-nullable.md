@@ -136,7 +136,6 @@ Rejected alternatives:
 - `tooling/protobuf/consensus-node/services/node_update.proto` — `gossip_endpoint` (field 4) comments; `AssociatedRegisteredNodeList` (line 205)
 - `guidelines/api-best-practices-go.md:80`, `guidelines/api-best-practices-java.md:887` — the per-language mappings
 - [`docs/adr/0004-authority-authorization-sum-type.md`](0004-authority-authorization-sum-type.md) — "No in-band sentinels"
-- [`docs/nullable-collections.md`](../nullable-collections.md) — the full research note behind this decision
 - [protobuf.dev — Field presence](https://protobuf.dev/programming-guides/field_presence/) (accessed 2026-10-15)
 - [Google AIP-134 — Standard methods: Update](https://google.aip.dev/134) (accessed 2026-10-15)
 - [Go wiki — Code Review Comments, "Declaring Empty Slices"](https://go.dev/wiki/CodeReviewComments) (accessed 2026-10-15)

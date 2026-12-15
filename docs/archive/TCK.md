@@ -1,5 +1,7 @@
 # Using `hiero-sdk-tck` to test the V3 SDKs
 
+> **Archived.** Superseded by [`tck-binding.md`](../runbooks/tck-binding.md), the approach that was implemented.
+
 Analysis of how the [hiero-ledger/hiero-sdk-tck](https://github.com/hiero-ledger/hiero-sdk-tck)
 project can be used and extended to automate testing of a V3 SDK / client
 implementation in any of the supported languages (Java, JavaScript/TypeScript,
@@ -67,7 +69,7 @@ property is that the API is written in the meta-language under `spec/`:
   the JSON-RPC surface in lock-step with the spec and gives every language the
   same set of methods for free.
 - A concrete design for generating the adapters (bindings per TCK method, converter catalogue, coverage check,
-  and the gaps in the V3 API) is in [`tck-binding.md`](tck-binding.md).
+  and the gaps in the V3 API) is in [`tck-binding.md`](../runbooks/tck-binding.md).
 - Contribute new spec docs under `docs/test-specifications/` for each new
   namespace (`base/`, `mirror/`, `enterprise/`), following
   `TestSpecificationsTemplate.md`.

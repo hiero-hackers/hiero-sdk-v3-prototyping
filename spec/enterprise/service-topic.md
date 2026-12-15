@@ -55,7 +55,7 @@ its last chunk has reached consensus; a message in one transaction is delivered 
   `TopicMessageQuery` does. This costs latency only for a message of several chunks, which `subscribe` delivers when
   its last chunk arrives; a message in one transaction — every message up to `maxChunkBytes` — is delivered without
   delay. Who needs the chunks as early as possible uses the mirror node client, which returns chunks with their
-  `chunkInfo`; its subscription over gRPC is not specified yet (`docs/missing-features.md`, section 4).
+  `chunkInfo`; its subscription over gRPC is not specified yet.
 - **A `TopicMessage` describes the whole message.** Only `topicId` and the payer are the same for every chunk;
   `message` is put together from the chunks. The sequence number and the consensus timestamp are those of the last
   chunk, as in `TopicMessage.ofMany` of the V2 Java SDK. Sequence numbers count every message of the topic, so the

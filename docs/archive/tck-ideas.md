@@ -1,5 +1,7 @@
 # TCK Ideas for V3
 
+> **Archived.** Superseded by [`tck-binding.md`](../runbooks/tck-binding.md), the approach that was implemented.
+
 > **Status:** Working document, not a decision. Two architectures are actively in play
 > (hand-written Java tests vs. codegen from a meta-language scenario corpus). The decision
 > will be recorded as an ADR once a small validation spike has narrowed it down. This file
@@ -10,10 +12,10 @@
 ### 1.1 What the TCK has to do
 
 - Validate that every conforming V3 SDK implements the **public API** defined in
-  [`spec/`](../spec/) identically. Conformance is the only goal — internal-implementation tests
+  [`spec/`](../../spec/) identically. Conformance is the only goal — internal-implementation tests
   belong in the individual SDK repos.
 - Cover the **edge-case surface that V3 has accumulated**: n-of-n signing on `FileCreate`,
-  `0.0.0`-as-clear-sentinel ([`ZERO_ADDRESS`](../spec/base/ledger.md)),
+  `0.0.0`-as-clear-sentinel ([`ZERO_ADDRESS`](../../spec/base/ledger.md)),
   `@@oneOf(serials, approveAll)` on NFT allowances, chunked-append leakiness on
   `FileAppend`, second-precision `seconds` typing. These are the places where two
   conforming-on-paper SDKs could silently diverge.
@@ -28,7 +30,7 @@ These ground rules apply regardless of Option A or Option B below:
 
 - **Test network:** Solo ([`hiero-ledger/solo`](https://github.com/hiero-ledger/solo)),
   the official Hiero CLI for standalone test-network deployment. The spec already reserves
-  the [`solo` namespace](../spec/base/solo.md) and a `SOLO_IDENTIFIER` constant.
+  the [`solo` namespace](../../spec/base/solo.md) and a `SOLO_IDENTIFIER` constant.
 - **Solo lifecycle:** one Solo instance per TCK run. Started in `@BeforeAll` (or the
   codegen equivalent), shut down in `@AfterAll`. Snapshot/restore between tests is an
   additive future optimisation — deferred.
@@ -54,7 +56,7 @@ These ground rules apply regardless of Option A or Option B below:
 ## 2. Why this is worth analysing carefully
 
 V3 is intentionally spec-first and multi-language: Java, TypeScript, Go, Rust, Python, C++,
-Swift ([`CLAUDE.md`](../CLAUDE.md)). A TCK choice locks in *7×* the long-term maintenance
+Swift ([`CLAUDE.md`](../../CLAUDE.md)). A TCK choice locks in *7×* the long-term maintenance
 cost in the wrong direction. Two structural traps:
 
 1. **V2 TCK lessons**:
@@ -442,9 +444,9 @@ Beyond the A/B decision itself:
 ## References
 
 - V3 spec under test:
-  [`spec/`](../spec/), [`CLAUDE.md`](../CLAUDE.md), [`missing-features.md`](missing-features.md),
-  [`spec/base/solo.md`](../spec/base/solo.md), [`spec/base/ledger.md`](../spec/base/ledger.md),
-  [`guidelines/api-guideline.md`](../guidelines/api-guideline.md).
+  [`spec/`](../../spec/), [`CLAUDE.md`](../../CLAUDE.md), [`missing-features.md`](../missing-features.md),
+  [`spec/base/solo.md`](../../spec/base/solo.md), [`spec/base/ledger.md`](../../spec/base/ledger.md),
+  [`guidelines/api-guideline.md`](../../guidelines/api-guideline.md).
 - V2 TCK for comparison:
   [`hiero-ledger/hiero-sdk-tck`](https://github.com/hiero-ledger/hiero-sdk-tck) —
   JSON-RPC test runner + driver-per-SDK pattern.

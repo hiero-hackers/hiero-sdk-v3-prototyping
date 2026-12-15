@@ -452,7 +452,7 @@ signed.submit(client);
 Offline tests of packing and signing, written as given / when / then. They use the smallest transaction type,
 `PrngTransaction`, and the default account (an Ed25519 key) as payer; nothing is submitted. The behaviour is the
 one of the HAPI protocol — one body per target node, signatures over the body bytes — and is tested the same way by
-the current SDKs (see `docs/sdk-unit-test-analysis.md`); the comment above each test names where.
+the current SDKs; the comment above each test names where.
 
 ```tests
 // Source: HAPI (one TransactionBody per target node, each with its nodeAccountID); the Java, Go, JavaScript and
@@ -856,7 +856,7 @@ in-memory `TransactionSigner` described in the `## Testing` section of [`client.
   but failed) declares a `@@throws` with an error that carries the `TransactionStatus`. V2 throws
   `PrecheckStatusException` / `ReceiptStatusException` with the status, and callers need it to tell e.g.
   `INSUFFICIENT_PAYER_BALANCE` from `INVALID_SIGNATURE`; the TCK server
-  ([`tck-binding.md`](../../docs/tck-binding.md)) must answer such requests with the status name. Does
+  ([`tck-binding.md`](../../docs/runbooks/tck-binding.md)) must answer such requests with the status name. Does
   `queryReceipt(client)` return the receipt of a failed transaction (status other than `SUCCESS`) and only
   `submit` throw, or do both throw an error with a `status` attribute? Until `BasicTransactionStatus`
   lists `SUCCESS`, the TCK server compares the receipt status with the HAPI code 22.

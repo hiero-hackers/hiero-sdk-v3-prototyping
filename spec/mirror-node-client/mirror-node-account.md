@@ -656,7 +656,7 @@ test "an account with transactions without transactions has an empty transaction
   a `Page<TransactionInfo>`?
 - **The conditions of `getHookStorage` are unverified.** No public network has a hook yet, so how the mirror node
   evaluates `key` and `timestamp` (operators, repeated values, contradictions) could not be measured
-  (docs/mirror-node-query-conditions.md). Until it is known, the filtered overload stays `list<string>`; if it is still
+  (docs/analysis/mirror-node-query-conditions.md). Until it is known, the filtered overload stays `list<string>`; if it is still
   unknown when the conditions become typed, that overload is left out and added once the behaviour is verified.
 - **`HookType` and `HookExtensionPoint` are closed enums.** A value that a newer mirror node adds cannot be read, and
   the query fails. Should they be open like `TransactionType`?

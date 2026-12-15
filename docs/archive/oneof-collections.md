@@ -1,6 +1,8 @@
 # `@@oneOf` with a collection arm: the options
 
-Working paper for the decision [ADR-0010](adr/0010-collections-are-never-nullable.md) deferred. It is not an ADR:
+> **Archived.** Decided by [ADR-0011](../adr/0011-model-a-choice-as-a-sealed-type.md); kept as its background.
+
+Working paper for the decision [ADR-0010](../adr/0010-collections-are-never-nullable.md) deferred. It is not an ADR:
 it lays out the four sites, what the protocol does, and each option worked through with **real generator output**,
 so the decision can be made on what the SDKs would actually look like.
 
@@ -206,7 +208,7 @@ public record TokenMint(String tokenId, long amount, List<byte[]> metadata) {
 ```
 
 - Mirrors `TokenMintTransactionBody` one to one, no nullable anywhere, no new rule.
-- But `amount == 0` is an in-band sentinel, which [ADR-0004](adr/0004-authority-authorization-sum-type.md)
+- But `amount == 0` is an in-band sentinel, which [ADR-0004](../adr/0004-authority-authorization-sum-type.md)
   explicitly rejects, and the generated convenience constructor lets a caller build a mint that mints nothing.
   The API would be weaker than v2, not stronger.
 
@@ -464,9 +466,9 @@ written by hand as the target shape and checked with the real toolchains: `javac
 
 ---
 
-**References:** [`docs/nullable-collections.md`](nullable-collections.md) (the research behind ADR-0010),
-[ADR-0010](adr/0010-collections-are-never-nullable.md), [ADR-0004](adr/0004-authority-authorization-sum-type.md),
-[ADR-0006](adr/0006-generic-methods-final-or-static.md),
+**References:** [`docs/archive/nullable-collections.md`](nullable-collections.md) (the research behind ADR-0010),
+[ADR-0010](../adr/0010-collections-are-never-nullable.md), [ADR-0004](../adr/0004-authority-authorization-sum-type.md),
+[ADR-0006](../adr/0006-generic-methods-final-or-static.md),
 `spec/consensus-node-client/transactions-tokens.md`, `transactions-tokens-management.md`,
 `transactions-accounts.md`, `spec/base/authority.md:71`,
 `tooling/protobuf/consensus-node/services/token_mint.proto`, `token_burn.proto`, `token_wipe_account.proto`,

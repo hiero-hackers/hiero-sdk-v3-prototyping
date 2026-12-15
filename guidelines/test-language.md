@@ -7,7 +7,7 @@ defines how its behaviour is *checked*.
 
 > **Status: draft.** Parser, type checking with the `test.*` rules and the Java generator are implemented (see
 > "Tests in the specs" in `tooling/metalang/README.md`); the other languages are not yet. The analysis that led to it is
-> [`docs/spec-defined-tests.md`](../docs/spec-defined-tests.md). Open decisions are marked in the text and collected
+> [`docs/archive/spec-defined-tests.md`](../docs/archive/spec-defined-tests.md). Open decisions are marked in the text and collected
 > under [Questions & Comments](#questions--comments).
 
 ## Goals and limits

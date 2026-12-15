@@ -3,7 +3,7 @@
 Status: **draft proposal, deferred** (2026-12-10). Not part of `spec/`. Hooks have the lowest priority of the missing
 features: on mainnet there has been no `HookStore` transaction in the last ~20 months (on testnet there are some), and
 the hook endpoints of the mirror node REST API are disabled on both public networks. Revisit when hooks are used on
-mainnet. Closes the analysis part of [`missing-features.md`](missing-features.md) §1.7.
+mainnet. Closes the analysis part of [`missing-features.md`](../missing-features.md) §1.7.
 
 ## 1. The protocol in short
 

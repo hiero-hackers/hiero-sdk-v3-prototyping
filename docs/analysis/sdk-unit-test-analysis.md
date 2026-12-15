@@ -1,7 +1,7 @@
 # Unit tests of the current SDKs as tests of the specs: analysis
 
 Which unit tests of the seven Hiero SDKs describe behaviour that every SDK must show, so that they belong into the
-`## Testing` sections of the specs (see [`guidelines/test-language.md`](../guidelines/test-language.md))? This
+`## Testing` sections of the specs (see [`guidelines/test-language.md`](../../guidelines/test-language.md))? This
 document collects the candidates, the values they use, where the SDKs disagree, and what the specs lack to express
 them. It is an analysis, not a decision; the decisions it asks for are listed at the end.
 

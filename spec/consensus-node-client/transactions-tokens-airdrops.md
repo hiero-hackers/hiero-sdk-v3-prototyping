@@ -45,7 +45,7 @@ fungible airdrop and set for a specific NFT.
   [`transactions-accounts.md`](transactions-accounts.md) (HAPI reuses `TokenTransferList`).
 - HAPI types the pending-airdrop identity as `PendingAirdropId`; V3 does not yet have that typed
   identifier (nor `NftId`), so it is modelled here as the `PendingAirdrop` shape with a
-  `@@nullable serial`. Both are tracked in [`missing-features.md`](../../docs/missing-features.md) §3.1.
+  `@@nullable serial`.
 
 ## API Schema
 
@@ -55,7 +55,7 @@ requires {Address, AccountId} from ledger
 requires {Receipt, Transaction} from consensusnode.transactions
 requires {TokenTransfer, NftTransfer} from consensusnode.transactions.accounts
 
-// Placeholder for HAPI's typed PendingAirdropId (see missing-features §3.1).
+// Placeholder for HAPI's typed PendingAirdropId.
 
 // A single pending airdrop, identified by its sender, receiver, and token. `serial` is null for a
 // fungible airdrop and set for a specific NFT.
@@ -66,7 +66,7 @@ type PendingAirdrop {
     @@immutable @@nullable serial: int64        // null → fungible; set → that NFT serial
 }
 
-// Placeholder for HAPI's TokenReference / NftId (see missing-features §3.1).
+// Placeholder for HAPI's TokenReference / NftId.
 
 // A reference to tokens being rejected: either a whole fungible token (serial absent) or a single
 // NFT serial.

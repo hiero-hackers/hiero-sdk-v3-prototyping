@@ -9,36 +9,35 @@
 
 `Account`, the type that pays for and signs requests, holds `accountId` and `privateKey: PrivateKey` [1]. A
 `HieroClient` is created from an `Account` as its operator [2], so the operator's private key must be held in the
-process. That excludes keys in a cloud KMS, an HSM, a hardware wallet or a wallet bridge; `docs/missing-features.md`
-§6.1 lists this as a gap [3].
+process. That excludes keys in a cloud KMS, an HSM, a hardware wallet or a wallet bridge.
 
 ### Two signing paths exist today
 
 The external case was added beside `Account` instead of through it:
 
-- `HieroClient.transactionSigner` signs for the operator, "by default the operator account's private key" [4]; a
-  second and third `createClient` overload take a `TransactionSigner` [5], and `enterprise.createSession` repeats the
-  pair [6].
+- `HieroClient.transactionSigner` signs for the operator, "by default the operator account's private key" [3]; a
+  second and third `createClient` overload take a `TransactionSigner` [4], and `enterprise.createSession` repeats the
+  pair [5].
 - `Transaction` has a tier per path: `sign(payer: Account, nodes)` and `sign(payerId, signer, nodes)`,
-  `signForBatch(payer: Account, batchKey)` and `signForBatch(payerId, signer, batchKey)` [7].
-- `PackedTransaction` has `sign(account)` and `sign(signer)` [7].
+  `signForBatch(payer: Account, batchKey)` and `signForBatch(payerId, signer, batchKey)` [6].
+- `PackedTransaction` has `sign(account)` and `sign(signer)` [6].
 
 A caller whose operator key is in a KMS still needs an `Account` with a `PrivateKey` plus a separate signer.
 
 ### What PR #26 showed
 
-PR #26 implemented the V3 signing API over the V2 JavaScript SDK with AWS KMS and HashiCorp Vault signers [8]. Its
+PR #26 implemented the V3 signing API over the V2 JavaScript SDK with AWS KMS and HashiCorp Vault signers [7]. Its
 contract for external signers (async `signTransaction(body: NodeBody)`, `publicKey` on the signer, the `rule:signer-*`
-rules) was adopted in commit `9870723d` [9]. The library modeled `Account { accountId, signer }`; the spec recorded
-this as open because it needs an ADR of its own [10].
+rules) was adopted in commit `9870723d` [8]. The library modeled `Account { accountId, signer }`; the spec recorded
+this as open because it needs an ADR of its own [9].
 
 ### What an `Account` is
 
 An `Account` is not the account of the network but an account id together with one way to sign for it. An account
 with a 2-of-3 authority has three holders, each building an `Account` with the same id and their own key, as in the
-multi-sig example of the transactions spec [11]. Equality of `Account` therefore has to include how it signs; with
+multi-sig example of the transactions spec [10]. Equality of `Account` therefore has to include how it signs; with
 equality by `accountId` alone, three custodians would collapse into one element of a set. The meta-language compares a
-value type by all of its fields [12], which gives exactly that.
+value type by all of its fields [11], which gives exactly that.
 
 ## Decision
 
@@ -69,7 +68,7 @@ abstraction TransactionSigner {
 - Kept: `signWithOperator`, `sign(payer: Account, nodes)`, `signForBatch(payer: Account, batchKey)`,
   `PackedTransaction.sign(signer)` and `sign(signatures)`. A language SDK may add `sign(account)` as a convenience
   overload that calls `sign(account.signer)`.
-- Every signing method is `@@async`, as `signTransaction` already is [13].
+- Every signing method is `@@async`, as `signTransaction` already is [12].
 
 **Rejected alternatives:**
 
@@ -78,39 +77,39 @@ abstraction TransactionSigner {
   path, which is the second path this decision removes.
 - *`Account.publicKey` as a field of its own.* It duplicates `signer.publicKey` and could contradict it.
 - *Equality of `Account` by `accountId` only.* Breaks multi-sig (see Context) and cannot be expressed by the
-  meta-language without a hand-written `equals` [12].
+  meta-language without a hand-written `equals` [11].
 - *A public `PrivateKeySigner { privateKey }`.* It inherits `publicKey`, so its constructor would accept a public key
   that does not belong to the private key.
 - *Keeping both paths* (status quo). Every new signing entry point needs two variants, and a KMS operator still needs
   a `PrivateKey`.
 
 **Why the keys of `of(privateKey)` match:** the public key of a private key is derived deterministically (Ed25519
-from the seed, ECDSA secp256k1 as d·G) [14], so `of(privateKey)` cannot produce a mismatched pair. `KeyPair { publicKey,
-privateKey }` [15] gives no such guarantee today: its constructor accepts any two keys. Whether it checks
+from the seed, ECDSA secp256k1 as d·G) [13], so `of(privateKey)` cannot produce a mismatched pair. `KeyPair { publicKey,
+privateKey }` [14] gives no such guarantee today: its constructor accepts any two keys. Whether it checks
 `privateKey.createPublicKey() == publicKey` (a comparison of bytes, as an ECDSA public key is always held as the
-compressed point [16]) is not part of this decision.
+compressed point [15]) is not part of this decision.
 
 ## Consequences
 
 ### Positive
 
 - One signing path. An operator or payer with a key in a KMS, HSM or hardware wallet is an ordinary `Account`, which
-  closes `missing-features.md` §6.1 [3] for transactions and query payments.
-- Fewer methods on `HieroClient`, `Transaction`, `PackedTransaction` and `enterprise` [4][5][6][7].
+  closes this gap for transactions and query payments.
+- Fewer methods on `HieroClient`, `Transaction`, `PackedTransaction` and `enterprise` [3][4][5][6].
 - The one-line case stays one line: `Account.of(accountId, privateKey)`.
 - `pack(payer: Account, …)` no longer forces a caller to hold a private key, the problem raised in the
-  `transactions.md` questions [17].
+  `transactions.md` questions [16].
 
 ### Negative
 
 - Signing with a key in memory becomes asynchronous: `sign(payer, nodes)`, `signForBatch(payer, batchKey)` and the
-  former `PackedTransaction.sign(account)` were synchronous [7]. Synchronous callers block per language (e.g.
-  `join()` in Java). Spec tests are unaffected: the test language awaits `@@async` calls implicitly [13].
+  former `PackedTransaction.sign(account)` were synchronous [6]. Synchronous callers block per language (e.g.
+  `join()` in Java). Spec tests are unaffected: the test language awaits `@@async` calls implicitly [12].
 - The private key cannot be read back from an `Account`. Code that needs it keeps its own reference.
 - A breaking change across specs, examples and tests: every `createClient(…, transactionSigner)`, every
   `sign(payerId, signer, …)` and every `sign(account: …)` changes, and `sdk-java/impl` has to follow.
 - The CLPR ownership proofs are **not** solved: `ClprChannelOwnershipProof.create(channelId, privateKey)` and
-  `ClprConnectorOwnershipProof.create(…, privateKey)` sign bytes that are not a `TransactionBody` [18], so a
+  `ClprConnectorOwnershipProof.create(…, privateKey)` sign bytes that are not a `TransactionBody` [17], so a
   `TransactionSigner` does not fit them. They keep taking a `PrivateKey`, and HSM keys stay excluded there.
 
 ### Follow-ups
@@ -119,11 +118,11 @@ compressed point [16]) is not part of this decision.
   examples and tests that use the removed methods (done with the acceptance); implement it in `sdk-java/impl`
   (done).
 - TODO: revisit the configurable payer of paid queries. ADR-0002 deferred it partly because `payer: Account` could
-  only hold a key in memory and an external-signer variant had to be designed separately [19]; with this decision a
+  only hold a key in memory and an external-signer variant had to be designed separately [18]; with this decision a
   `payer: Account` covers both. ADR-0002 stays deferred until that review.
 - CLPR ownership proofs with keys outside the process: decide whether a general signing abstraction (bytes in,
   signature out) is needed; record it as open in the CLPR spec.
-- Remove the resolved open point from the `client.md` questions [10] and §6.1 from `missing-features.md` [3].
+- Remove the resolved open point from the `client.md` questions [9].
 - **Revisit** if the forced asynchrony of in-memory signing shows real costs in a target language (e.g. Python or
   Go); then bring back a synchronous variant for signers created by `of(privateKey)`.
 
@@ -133,24 +132,23 @@ compressed point [16]) is not part of this decision.
 
 1. `spec/consensus-node-client/client.md:206` — `Account { accountId, privateKey }`.
 2. `spec/consensus-node-client/client.md:391` — `createClient(networkSettings, operatorAccount)`.
-3. `docs/missing-features.md:204` — §6.1 "Operator identity is coupled to an in-memory `PrivateKey`".
-4. `spec/consensus-node-client/client.md:379` — `HieroClient.transactionSigner`.
-5. `spec/consensus-node-client/client.md:395`, `:399-400` — `createClient` overloads with a `TransactionSigner`.
-6. `spec/enterprise/service.md:114`, `:117` — `createSession` overloads.
-7. `spec/consensus-node-client/transactions.md:195-269` — `pack`, the `sign` and `signForBatch` tiers,
+3. `spec/consensus-node-client/client.md:379` — `HieroClient.transactionSigner`.
+4. `spec/consensus-node-client/client.md:395`, `:399-400` — `createClient` overloads with a `TransactionSigner`.
+5. `spec/enterprise/service.md:114`, `:117` — `createSession` overloads.
+6. `spec/consensus-node-client/transactions.md:195-269` — `pack`, the `sign` and `signForBatch` tiers,
    `PackedTransaction.sign(account | signer | signatures)`.
-8. https://github.com/hiero-hackers/hiero-sdk-v3-prototyping/pull/26 (open, accessed 2026-11-24).
-9. Commit `9870723d` "feat: asynchronous TransactionSigner and the external signing contract (PR #26)".
-10. `spec/consensus-node-client/client.md:803-808` — open point "`Account` still requires a `PrivateKey`".
-11. `spec/consensus-node-client/transactions.md:412-437` — example 4, "Multi-sig collected across processes".
-12. `guidelines/api-guideline.md:1400` — `equals(other: ANY)` may only be declared explicitly; value types otherwise
+7. https://github.com/hiero-hackers/hiero-sdk-v3-prototyping/pull/26 (open, accessed 2026-11-24).
+8. Commit `9870723d` "feat: asynchronous TransactionSigner and the external signing contract (PR #26)".
+9. `spec/consensus-node-client/client.md:803-808` — open point "`Account` still requires a `PrivateKey`".
+10. `spec/consensus-node-client/transactions.md:412-437` — example 4, "Multi-sig collected across processes".
+11. `guidelines/api-guideline.md:1400` — `equals(other: ANY)` may only be declared explicitly; value types otherwise
     compare by their fields.
-13. `spec/consensus-node-client/client.md` "External signing" (`signTransaction` is async); `guidelines/test-language.md:431`
+12. `spec/consensus-node-client/client.md` "External signing" (`signTransaction` is async); `guidelines/test-language.md:431`
     — `@@async` calls are awaited implicitly.
-14. `spec/base/keys.md:147` — `PrivateKey.createPublicKey()`; RFC 8032 §5.1.5 (Ed25519 key generation); SEC 1 v2 §3.2.1
+13. `spec/base/keys.md:147` — `PrivateKey.createPublicKey()`; RFC 8032 §5.1.5 (Ed25519 key generation); SEC 1 v2 §3.2.1
     (EC key pair, Q = d·G).
-15. `spec/base/keys.md:118` — `KeyPair`.
-16. `spec/base/keys.md:39` — an ECDSA public key is held as the compressed point.
-17. `spec/consensus-node-client/transactions.md:876-878` — "`pack(payer: Account, nodes)` only needs the payer's id".
-18. `spec/consensus-node-clpr/transactions.md:129`, `:148` — ownership proofs take a `PrivateKey`.
-19. `docs/adr/0002-defer-paid-query-payer-customization.md:34`.
+14. `spec/base/keys.md:118` — `KeyPair`.
+15. `spec/base/keys.md:39` — an ECDSA public key is held as the compressed point.
+16. `spec/consensus-node-client/transactions.md:876-878` — "`pack(payer: Account, nodes)` only needs the payer's id".
+17. `spec/consensus-node-clpr/transactions.md:129`, `:148` — ownership proofs take a `PrivateKey`.
+18. `docs/adr/0002-defer-paid-query-payer-customization.md:34`.

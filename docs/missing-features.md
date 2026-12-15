@@ -46,7 +46,7 @@ removed without renumbering the others.
   into existing transactions: v2 has hook-creation details on `AccountCreate` / `AccountUpdate` and
   `ContractCreate` / `ContractUpdate`, and `HookCall`s on the transfers of `TransferTransaction`. (The mirror node side
   — hooks and hook storage of an account — is specified.) Analysis of the V2 SDKs and a first V3 proposal:
-  [`hooks-analysis.md`](hooks-analysis.md).
+  [`hooks-analysis.md`](proposals/hooks-analysis.md).
 - **Deferred (2026-12-10), lowest priority:** no `HookStore` transaction on mainnet in the last ~20 months (only on
   testnet), and the hook endpoints of the mirror node REST API are disabled on both public networks. Revisit when hooks
   are used on mainnet.
@@ -121,7 +121,7 @@ fees of a transaction). Missing on the consensus-node side:
 - `CustomFeeLimit` (HIP-991, for scheduled transactions and topic messages);
 - `AssessedCustomFee` in the record (§3.5).
 
-Analysis of the V2 SDKs and a first V3 proposal for the HTS part (HIP-18): [`custom-fees-analysis.md`](custom-fees-analysis.md).
+Analysis of the V2 SDKs and a first V3 proposal for the HTS part (HIP-18): [`custom-fees-analysis.md`](proposals/custom-fees-analysis.md).
 
 ### 3.5 Receipts and records
 
@@ -262,7 +262,7 @@ paid queries can be revisited now (ADR-0002).
    defaults, `Mnemonic`.
 6. **Enterprise:** the missing services (§5).
 7. **Deferred:** hooks (HIP-1195, §1.7) — not in use on mainnet; a first proposal exists in
-   [`hooks-analysis.md`](hooks-analysis.md).
+   [`hooks-analysis.md`](proposals/hooks-analysis.md).
 
 ---
 

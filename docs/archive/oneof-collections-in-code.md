@@ -1,5 +1,7 @@
 # The four `@@oneOf` sites, in code
 
+> **Archived.** Decided by [ADR-0011](../adr/0011-model-a-choice-as-a-sealed-type.md); kept as its background.
+
 Companion to [`oneof-collections.md`](oneof-collections.md), which compares the options in the abstract. This one
 applies the chosen shapes to the **real four declarations** and shows what comes out: the spec before and after, the
 generated API, and the caller code — all of it generated or compiled, not sketched.
@@ -263,6 +265,6 @@ Note what §5 means for the deadlock: the four sites become legal **without touc
 
 ---
 
-**References:** [`oneof-collections.md`](oneof-collections.md), [ADR-0010](adr/0010-collections-are-never-nullable.md),
+**References:** [`oneof-collections.md`](oneof-collections.md), [ADR-0010](../adr/0010-collections-are-never-nullable.md),
 `spec/consensus-node-client/transactions-tokens.md`, `transactions-tokens-management.md`, `transactions-accounts.md`,
 `tooling/protobuf/consensus-node/services/token_mint.proto`, `crypto_approve_allowance.proto`

@@ -32,8 +32,8 @@ this ADR sets out to avoid). V3's specs have so far declined to commit and stand
 placeholder: roughly 57 key fields are typed as `PublicKey` or
 `list<PublicKey>` (`transactions-tokens.md` 8 keys, account `key`,
 file `keys`, topic `adminAuthority`/`submitAuthority`, and their read-side mirrors in `queries-*` and
-`mirror-node-*`). `docs/missing-features.md` §3.2 records `Key` / `KeyList` / `ThresholdKey` as
-missing and the prerequisite for the rest. The placeholder loses three real capabilities:
+`mirror-node-*`). HAPI's `Key` / `KeyList` / `ThresholdKey` have no V3 counterpart yet, and they are the
+prerequisite for the rest. The placeholder loses three real capabilities:
 contract-controlled authority (`contractID` keys — e.g. a token whose `supplyAuthority` is a smart
 contract), m-of-n custody (`thresholdKey`), and nesting. A flat `set<PublicKey>` cannot express
 any of them, because the leaf is a `Key`, not a public key.
@@ -206,7 +206,7 @@ Concretely we will:
   record — currently underspecified, and it determines whether factory-only construction can be
   enforced.
 - Retype the placeholder fields across `transactions-*`, `queries-*`, and `mirror-node-*` and
-  update `docs/missing-features.md` §3.2 once `@@sealed` lands. **Revisit this decision** — falling back
+  once `@@sealed` lands. **Revisit this decision** — falling back
   to the inheritance variant (`PublicKey`/`ContractId extends Authority`, runtime-only sealing) —
   if compile-time `@@sealed` proves unworkable in the meta-language, or if profiling shows the
   bare-type/indirection cost is unacceptable in practice.
@@ -237,7 +237,6 @@ Concretely we will:
 - Meta-language: multiple inheritance `guidelines/api-guideline.md:167`; abstraction =
   class-or-interface `guidelines/api-guideline.md:154`; `@@maxLength` on collections
   `spec/consensus-node-client/transactions-tokens.md:219,256`.
-- Placeholder + missing-type tracking: `missing-features.md:339-341` (and §3.2); HIP-540 sentinel
-  noted in-repo at `spec/consensus-node-client/transactions-tokens.md:469`.
+- HIP-540 sentinel noted in-repo at `spec/consensus-node-client/transactions-tokens.md:469`.
 - Related: `docs/adr/0003-three-level-address-hierarchy-with-nullability-narrowing.md` (the
   `ContractId` identifier this type wraps).

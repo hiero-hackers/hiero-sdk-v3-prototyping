@@ -1,5 +1,7 @@
 # Nullable collections: the problem and the options
 
+> **Archived.** Decided by [ADR-0010](../adr/0010-collections-are-never-nullable.md); kept as its background.
+
 Research note on the six `collection.nullable` findings in the V3 specs. It collects what the protocol does, what
 each target language can express, what the industry does, and which options exist — so that the decision can be made
 once and recorded as an ADR.

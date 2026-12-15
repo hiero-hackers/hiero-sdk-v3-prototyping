@@ -108,8 +108,7 @@ right now (`supplyAuthority`, `kycAuthority`, `freezeAuthority`, `wipeAuthority`
 
 ## Design Notes
 
-- The remaining HTS transactions were originally tracked in
-  [`missing-features.md`](../../docs/missing-features.md) section 1.2; the management transactions are
+- The remaining HTS transactions are split over further files: the management transactions are
   specified in [`transactions-tokens-management.md`](transactions-tokens-management.md) and the
   HIP-904 airdrops in [`transactions-tokens-airdrops.md`](transactions-tokens-airdrops.md), all in
   the same `consensusnode.transactions.tokens` namespace. `TokenFeeScheduleUpdate` is still missing.

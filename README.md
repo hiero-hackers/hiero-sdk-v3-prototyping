@@ -65,11 +65,12 @@ designed with **framework integration** (e.g. Hiero Enterprise Java / JS) in min
 | `sdk-<lang>/tck/` | The language-specific TCK parts: `runtime/` (hand-written); `generated/` (contract + server) is produced by the generator like the API |
 | `tooling/tck/` | The language-neutral TCK parts: the bindings, the Solo configuration and `run-tck.sh` |
 | [`scripts/`](scripts) | One script per task: generate (and build) one language or all of them, run the TCK against the Java or the TypeScript server, remove the generated code again |
-| [`docs/pipeline.html`](docs/pipeline.html) | How the generator, the protobuf tree and the TCK server fit together — folder map and diagrams (open it in a browser) |
+| [`docs/runbooks/pipeline.html`](docs/runbooks/pipeline.html) | How the generator, the protobuf tree and the TCK server fit together — folder map and diagrams (open it in a browser) |
 | [`docs/missing-features.md`](docs/missing-features.md) | What the V3 specs do not cover yet, measured against the v2 SDKs — the feature backlog |
 | [`docs/TODO.md`](docs/TODO.md) | Open follow-up tasks on the guides, the meta-language and the specs |
-| [`docs/TCK.md`](docs/TCK.md), [`docs/tck-binding.md`](docs/tck-binding.md), [`docs/tck-ideas.md`](docs/tck-ideas.md) | Three approaches to testing V3 against the Hiero TCK; `tck-binding.md` is the one with a spike |
+| [`docs/runbooks/tck-binding.md`](docs/runbooks/tck-binding.md) | How the TCK servers are generated from the specs and bound to the existing Hiero TCK (earlier approaches in `docs/archive/`) |
 | [`docs/adr/`](docs/adr) | Architecture decision records |
+| [`docs/`](docs) | Further documents by kind: `proposals/`, `analysis/`, `runbooks/`, `archive/` — see [`docs/README.md`](docs/README.md) |
 | [`tooling/metalang/`](tooling/metalang) | The spec tooling: parser, validator and the generators for Java, TypeScript, Rust, Go and Python, plus the `metalang` CLI |
 | [`tooling/protobuf/`](tooling/protobuf) | The protobuf definitions of consensus, block and mirror node, vendored at pinned versions — one source for every generator |
 | `spec/base/` | Foundational namespaces: `ledger`, `keys`, `hbar`, `common`, `proto`, `grpc` |
@@ -205,7 +206,7 @@ demand, and the output is reproducible — a diff of two runs shows exactly what
 The generators produce the **API only**: every method body is a stub that throws "Not implemented yet", which is why
 the generated tests fail for each method that is not implemented. The Java SDK is [`sdk-java/impl`](sdk-java/impl): a
 copy of the generated project that is maintained by hand from then on, and against which all tests of the specs pass;
-[`docs/rebuilding-the-spike.md`](docs/rebuilding-the-spike.md) is its runbook.
+[`docs/runbooks/rebuilding-the-spike.md`](docs/runbooks/rebuilding-the-spike.md) is its runbook.
 
 ### Run a script
 
@@ -360,7 +361,7 @@ cd sdk-python/generated && python3 -m mypy --strict src
 ## Running the TCK
 
 The [Hiero TCK](https://github.com/hiero-ledger/hiero-sdk-tck) can be run against a TCK server generated from the
-bindings in [`tooling/tck/bindings`](tooling/tck/bindings) (see [`tck-binding.md`](docs/tck-binding.md)). The default network is a local
+bindings in [`tooling/tck/bindings`](tooling/tck/bindings) (see [`tck-binding.md`](docs/runbooks/tck-binding.md)). The default network is a local
 [Solo](https://solo.hiero.org) network (Solo 0.63+). As long as the API is only generated stubs, every bound method
 fails with `-32603` (already `setup` calls stubs) and the TCK skips the methods without binding (`-32601`); a run
 shows whether server, network and TCK work together.

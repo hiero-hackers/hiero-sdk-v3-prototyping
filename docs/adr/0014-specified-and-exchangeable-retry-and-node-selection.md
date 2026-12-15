@@ -128,8 +128,10 @@ Rejected:
 **References:**
 1. `spec/consensus-node-client/client.md` before this change (`git show HEAD:spec/consensus-node-client/client.md`):
    `Submittable` `:50-64`, the open question on the unit of the settings (Questions & Comments).
-2. `docs/missing-features.md:496-497` (request timeout, gRPC deadline, backoff and attempts only per transaction).
-3. `docs/tck-local-checks.md:11-14` (TCK run disturbed by Solo restarting its port-forward).
+2. `spec/consensus-node-client/client.md` before this change (see [1]): request timeout, gRPC deadline, backoff and
+   attempts could only be set per transaction, the client had no settings for them.
+3. Full TCK runs of `sdk-java/impl` against a local Solo network on 2026-10-19 (hiero-sdk-tck revision `a3ea777`):
+   Solo restarted its port-forward during the run, and every test of the affected TCK files failed.
 4. Local clones of the current SDKs, read 2026-10-28, revisions: hiero-sdk-java `f917e67b3`, hiero-sdk-js `83dd15c`,
    hiero-sdk-go `eb2a9bd`, hiero-sdk-rust `9ae3b3f`, hiero-sdk-python `56c884a`, hiero-sdk-swift `f8e0a10`,
    hiero-sdk-cpp `f1537cc`. Among others: Java `Client.java:47-54` (defaults), `Executable.java:439-441, 461-485,

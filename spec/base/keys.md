@@ -271,7 +271,6 @@ Known-answer tests, written as given / when / then. The expected values come fro
 PKCS#8 encoding under "Key examples"), from published standards (RFC 8032, RFC 8410, RFC 5480, SEC 1) or from the
 reference vectors that the Hiero SDKs share (hedera-sdk-reference#93); the comment above each test names its source.
 What no source states as a value (a signature of the default key) is checked by the properties the API promises.
-See `docs/sdk-unit-test-analysis.md` for where the SDKs test the same.
 
 ```tests
 @@testId("a-private-key-imported-from-hex-has-these-raw-bytes")
@@ -945,7 +944,7 @@ test "changing the bytes a key was created from does not change the key" {
   key is derived from the public key (the last 20 bytes of the Keccak-256 hash of the uncompressed
   key), e.g. to create an account by its EVM-address alias. The API has no such derivation, so the
   TCK's `generateKey` with type `evmAddress` cannot be answered (see
-  [`tck-binding.md`](../../docs/tck-binding.md)). Should `PublicKey` get an `EvmAddress toEvmAddress()`
+  [`tck-binding.md`](../../docs/runbooks/tck-binding.md)). Should `PublicKey` get an `EvmAddress toEvmAddress()`
   that throws for ED25519 keys, or should it live on `EvmAddress`?
 
 - **Which hex text does `ByteImportEncoding.HEX` accept?** The comment allows "a 0x prefix", and

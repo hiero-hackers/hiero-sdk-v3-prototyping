@@ -8,7 +8,7 @@
 ### The smart contract service needs an ABI model
 
 The contract transactions (`ContractCreate`, `ContractUpdate`, `ContractExecute`, `ContractDelete`) are the largest
-gap to the current SDKs and are specified next [1]. A contract call carries its arguments ABI-encoded "per the
+gap to the current SDKs [1]. A contract call carries its arguments ABI-encoded "per the
 Ethereum contract ABI standard" [2], and its result comes back in the same encoding. The Contract ABI is "the
 standard way to interact with contracts in the Ethereum ecosystem" [3]: its types (`uint<M>`, `int<M>`, `address`,
 `bool`, `bytes<M>`, `bytes`, `string`, arrays, tuples) and its encoding are defined without reference to any network
@@ -95,8 +95,7 @@ Rejected alternatives:
   specification [3].
 - Move `EvmAddress` in the specs, in `sdk-java/impl` and in the TCK runtime.
 - Replace the enterprise ABI model (`Param`, `ContractCallResult`) by `evm` once the ABI model exists [4].
-- Decide separately how a transaction exposes its record content (the result of `ContractExecute`), see
-  `docs/missing-features.md` §3.5 [13].
+- Decide separately how a transaction exposes its record content (the result of `ContractExecute`).
 - **Revisit** when a consumer outside this SDK needs the ABI (such as a generator of contract interfaces): then move
   `evm.md` into its own spec folder, and decide whether Keccak-256 becomes public API of `evm`.
 
@@ -104,7 +103,9 @@ Rejected alternatives:
 
 **References:**
 
-1. `docs/missing-features.md`, §1.4 "Smart contract service" and §8 "Suggested prioritization".
+1. hiero-sdk-java v2.76.0 (`f917e67b3`), `sdk/src/main/java/com/hedera/hashgraph/sdk/`: `ContractCreateTransaction`,
+   `ContractUpdateTransaction`, `ContractExecuteTransaction`, `ContractDeleteTransaction`; the V3 specs had no
+   contract transactions at the time of this decision.
 2. `tooling/protobuf/consensus-node/services/contract_call.proto:67-68` (`functionParameters`: "The application binary
    interface (ABI) encoding of the function call per the Ethereum contract ABI standard").
 3. Solidity documentation, "Contract ABI Specification", https://docs.soliditylang.org/en/latest/abi-spec.html
@@ -124,4 +125,3 @@ Rejected alternatives:
     (`Secp256k1.keccak256`), `sdk-java/impl/org.hiero.base/src/main/java/org/hiero/ledger/EvmAddress.java:56`
     (EIP-55 over Keccak-256).
 12. `sdk-java/impl/org.hiero.base/pom.xml:29` (`bcprov-jdk18on`).
-13. `docs/missing-features.md`, §3.5 "Records / receipts — fields on `Receipt` / `Record`".
