@@ -1,7 +1,5 @@
 # Tests of the V3 prototype compared with the V2 SDKs
 
-> **Archived.** A snapshot of the measurements of 2026-11-06 and 2026-12-03; the numbers are not updated.
-
 How many tests the V3 prototype and the seven SDKs of the current generation ("V2") have, how many of them fail, how
 long a run takes, and which parts of an SDK they cover. Measured on one machine (macOS, Apple Silicon): the V2 SDKs
 and the TCK run on 2026-11-06 with a local Solo network, the unit tests and their coverage of V3 again on 2026-12-03.

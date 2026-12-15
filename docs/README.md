@@ -11,12 +11,11 @@ for SDK users comes from the specs themselves.
 | [`proposals/`](proposals) | Drafts of API that is not part of `spec/` yet |
 | [`analysis/`](analysis) | Measurements and analyses that are input for open decisions or still cited by specs |
 | [`runbooks/`](runbooks) | How things work today and how to build, run and verify them |
-| [`archive/`](archive) | Documents whose topic is decided, implemented or superseded; kept as background, not updated |
 
-When a document's topic is decided or implemented, move it to `archive/` and add a line under its title that says by
-what.
+When a document's topic is decided or implemented, it is deleted: the decision lives in an ADR, a spec or a guideline,
+and git history keeps the document.
 
-Everything here except the ADRs may be moved, archived or deleted at any time. Therefore an ADR references only
+Everything here except the ADRs may be moved or deleted at any time. Therefore an ADR references only
 other ADRs and spec files, and a spec references documents of `docs/` other than ADRs only in its
 `## Questions & Comments`.
 
@@ -31,15 +30,9 @@ other ADRs and spec files, and a spec references documents of `docs/` other than
   - [`sdk-unit-test-analysis.md`](analysis/sdk-unit-test-analysis.md) - unit tests of the V2 SDKs as candidates for spec
     tests
   - [`tck-local-checks.md`](analysis/tck-local-checks.md) - TCK failures caused by checks of the SDK itself (decision open)
+  - [`test-comparison-v2.md`](analysis/test-comparison-v2.md) - tests of V3 compared with the V2 SDKs, as of 2026-12-03
 - **runbooks/**
   - [`rebuilding-the-spike.md`](runbooks/rebuilding-the-spike.md) - the Java implementation `sdk-java/impl`
   - [`tck-binding.md`](runbooks/tck-binding.md) - the generated TCK servers
   - [`pipeline.html`](runbooks/pipeline.html) - how generator, protobuf tree and TCK server fit together (open in a
     browser)
-- **archive/**
-  - [`nullable-collections.md`](archive/nullable-collections.md), [`oneof-collections.md`](archive/oneof-collections.md),
-    [`oneof-collections-in-code.md`](archive/oneof-collections-in-code.md) - background of ADR-0010 and ADR-0011
-  - [`spec-defined-tests.md`](archive/spec-defined-tests.md) - the analysis behind the test language
-  - [`size-annotations-audit.md`](archive/size-annotations-audit.md) - the audit behind `@@configuredByNetwork`
-  - [`TCK.md`](archive/TCK.md), [`tck-ideas.md`](archive/tck-ideas.md) - earlier TCK approaches
-  - [`test-comparison-v2.md`](archive/test-comparison-v2.md) - test comparison V3 vs. V2, as of 2026-12-03

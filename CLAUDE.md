@@ -30,7 +30,7 @@ modules depend (ADR-0007).
 guidelines/
   api-guideline.md              # THE meta-language: syntax + cross-cutting API best practices. Read this first.
   test-language.md              # DRAFT: the language of `tests` blocks in a spec's `## Testing`, from which unit
-                                #   tests are generated per language (analysis: docs/archive/spec-defined-tests.md). Parsed,
+                                #   tests are generated per language. Parsed,
                                 #   resolved (test.* rules) and generated for Java (`<Spec>SpecTest`) and TypeScript
                                 #   (`<spec>.spec.test.ts`) so far
   api-best-practices-java.md    # How meta-language concepts map to idiomatic Java
@@ -167,7 +167,8 @@ scripts/                        # generate-<lang>.sh / generate-all.sh (generate
 docs/                           # Index in docs/README.md. adr/ (decisions), missing-features.md (backlog), TODO.md,
                                 #   proposals/ (drafts not yet in spec/), analysis/ (measurements, input for open
                                 #   decisions), runbooks/ (how things work today: rebuilding-the-spike.md,
-                                #   tck-binding.md, pipeline.html), archive/ (done or superseded, kept as background)
+                                #   tck-binding.md, pipeline.html). A document whose topic is decided or implemented
+                                #   is deleted (git history keeps it).
 
 tooling/                        # Everything that is neither a specification nor one of the language SDKs
 

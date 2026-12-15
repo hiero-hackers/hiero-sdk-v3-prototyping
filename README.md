@@ -68,9 +68,9 @@ designed with **framework integration** (e.g. Hiero Enterprise Java / JS) in min
 | [`docs/runbooks/pipeline.html`](docs/runbooks/pipeline.html) | How the generator, the protobuf tree and the TCK server fit together — folder map and diagrams (open it in a browser) |
 | [`docs/missing-features.md`](docs/missing-features.md) | What the V3 specs do not cover yet, measured against the v2 SDKs — the feature backlog |
 | [`docs/TODO.md`](docs/TODO.md) | Open follow-up tasks on the guides, the meta-language and the specs |
-| [`docs/runbooks/tck-binding.md`](docs/runbooks/tck-binding.md) | How the TCK servers are generated from the specs and bound to the existing Hiero TCK (earlier approaches in `docs/archive/`) |
+| [`docs/runbooks/tck-binding.md`](docs/runbooks/tck-binding.md) | How the TCK servers are generated from the specs and bound to the existing Hiero TCK |
 | [`docs/adr/`](docs/adr) | Architecture decision records |
-| [`docs/`](docs) | Further documents by kind: `proposals/`, `analysis/`, `runbooks/`, `archive/` — see [`docs/README.md`](docs/README.md) |
+| [`docs/`](docs) | Further documents by kind: `proposals/`, `analysis/`, `runbooks/` — see [`docs/README.md`](docs/README.md) |
 | [`tooling/metalang/`](tooling/metalang) | The spec tooling: parser, validator and the generators for Java, TypeScript, Rust, Go and Python, plus the `metalang` CLI |
 | [`tooling/protobuf/`](tooling/protobuf) | The protobuf definitions of consensus, block and mirror node, vendored at pinned versions — one source for every generator |
 | `spec/base/` | Foundational namespaces: `ledger`, `keys`, `hbar`, `common`, `proto`, `grpc` |

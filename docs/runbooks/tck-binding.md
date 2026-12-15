@@ -12,12 +12,10 @@ Run the **existing** Hiero SDK TCK unchanged against every V3 SDK, with the JSON
 V3 API, so a passing TCK run shows that the public API is sufficient for everything the TCK checks and behaves like the
 V2 SDKs.
 
-### Relation to the other TCK documents
+### Relation to the other TCK approaches
 
-[`TCK.md`](../archive/TCK.md) and [`tck-ideas.md`](../archive/tck-ideas.md) follow other approaches; they are compared in
-[Comparison with the other TCK approaches](#comparison-with-the-other-tck-approaches). In short: this document makes
-the spec-driven adapter generation that `TCK.md` only outlines concrete, and it is about **compatibility with the
-existing TCK**, not about the V3 TCK that `tck-ideas.md` designs.
+Two other approaches were considered before; see [Earlier approaches](#earlier-approaches). This document is about
+**compatibility with the existing TCK**, not about a V3 TCK of its own.
 
 ## How the TCK works
 
@@ -166,81 +164,24 @@ queries; `setup` maps to `NetworkSetting`/`ConsensusNode`/`MirrorNode` and `crea
 (`memo` ↔ `accountMemo`, `maxAutoTokenAssociations` ↔ `maxAutomaticTokenAssociations`, `key` ↔ `authority`) belong
 in the bindings, not in the API.
 
-## Comparison with the other TCK approaches
+## Earlier approaches
 
-The three documents answer different questions:
+Two other approaches were written down before this one (removed from `docs/`; last version in commit `8a7dfd62`,
+`docs/archive/TCK.md` and `docs/archive/tck-ideas.md`):
 
-- [`TCK.md`](../archive/TCK.md): how can the **existing** TCK be used for V3 and extended?
-- [`tck-ideas.md`](../archive/tck-ideas.md): how is a **new** V3 TCK built?
-- this document: how are V3 SDKs bound to the existing TCK **deterministically**?
+- **Extend the existing TCK with hand-written adapters.** The existing TCK, extended with new namespaces for the V3
+  areas (`keys.*`, `mirror.*`, `enterprise.*`), reached through a JSON-RPC adapter written by hand per language. This
+  document keeps the existing TCK but *generates* the adapter, which replaces the hand-written part: maintenance
+  shrinks to the bindings (once) and the converters per language, and a binding that no longer fits is a build error
+  instead of a failed TCK run. Extending the TCK for the V3 areas remains open.
+- **A new V3 TCK.** A new test suite against the V3 specs, either hand-written in Java (Option A) or generated per
+  language from a scenario DSL in the meta-language (Option B). It measures *conformance with the V3 API* and can test
+  what the existing TCK does not know (`@@async`/`@@streaming`, generics, `@@oneOf`, the SPI), while this document
+  measures *compatibility with the V2 behaviour*. The two kinds of evidence complement each other; Option B could
+  reuse the bindings infrastructure of this document once the specs are stable.
 
-### Overview
-
-| | `TCK.md` | `tck-ideas.md` | This document |
-|---|---|---|---|
-| Test suite | The existing TCK, extended with new namespaces (`keys.*`, `mirror.*`, `enterprise.*`) | A new repository `hiero-sdk-v3-tck`, tests written anew | The existing TCK, unchanged |
-| Who writes the tests | The TCK project (TypeScript/Mocha) plus new specification documents | Option A: Java/JUnit; Option B: a scenario DSL in the meta-language | Nobody anew: the existing 65 methods and their test specifications |
-| Bridge to the SDK | A JSON-RPC adapter per language, hand-written; generation only as an outlook | A: a driver per SDK, wire protocol open; B: no bridge, native tests generated per language | A JSON-RPC server per language, **generated** from bindings and a converter catalogue |
-| Effort per new language | An adapter by hand | A: a driver by hand; B: a code generation backend | A server backend for the generator (the API generators exist) plus the converters |
-| What it shows | V3 behaves like V2 on the network, plus V3 areas in new namespaces | Conformance with the V3 API, including V3 specifics (edge cases, `@@oneOf`, `ZERO_ADDRESS`) | V3 passes the same behaviour tests as the V2 SDKs, using the public API only |
-
-### Where they really differ
-
-**Compatibility versus conformance.** `TCK.md` and this document measure V3 against the *existing* behavioural
-standard: what the TCK checks is the established expectation of a Hiero SDK. `tck-ideas.md` measures V3 against *its
-own specs* and can test concepts the TCK does not know: `@@async`/`@@streaming` as a contract, generics, `@@oneOf`,
-the SPI. These are two different kinds of evidence; neither replaces the other.
-
-**The driver question** — the main cost driver:
-
-- `TCK.md`: one hand-written adapter per language, maintained N times. This is exactly the problem `tck-ideas.md`
-  names.
-- `tck-ideas.md`: Option A has the same problem; Option B removes it (no drivers at all). Both reject the V2 runner
-  as the basis of the V3 TCK.
-- This document: the driver remains, but as generated code. Maintenance shrinks to the bindings (once) and the
-  converters per language (small and stable). It is the concrete form of what `TCK.md` outlines in "How to extend it
-  for V3".
-
-**The objections of `tck-ideas.md` against the V2 approach** apply here as well, but weigh less:
-
-| Objection | Does it affect this document? |
-|---|---|
-| TypeScript cannot distinguish synchronous from asynchronous calls syntactically | Yes, but it does not matter: the TCK tests network behaviour, not the async contract. That contract is checked by the generated unit tests of each language (`block_on`, `Promise`, `CompletableFuture`). |
-| JSON loses generics (`Transaction<$$Receipt>`) | Yes. The generated server is typed, though: the binding states which concrete type is created. Type fidelity lives in the server, not on the wire. |
-| Re-targeting locks in V2's driver shape | No, as long as the goal is compatibility and not the V3 test suite. |
-
-**Dependence on a stable spec.** `tck-ideas.md` rates Option B as risky while the spec still moves: the code generation
-chases the spec. This document carries that risk on a small scale, too, but `tooling/metalang` already maintains the
-API generators, and a binding that no longer fits is a build error instead of a failed TCK run. Hand-written adapters
-(`TCK.md`, Option A) break silently.
-
-**Coverage of the V3 areas.** This document covers only what the TCK tests today, essentially `consensusnode.*`;
-nothing for `base.*`, `mirrornode.*`, `enterprise.*` or the SPI. `TCK.md` covers these areas with new TCK namespaces,
-`tck-ideas.md` with its own scenarios.
-
-**Network.** `tck-ideas.md` settles on Solo with one instance per run. The TCK supports testnet, local node and custom
-networks; Solo fits as a custom network, and `setup` maps to `NetworkSetting`.
-
-### How they fit together
-
-The approaches can be layered rather than chosen exclusively:
-
-1. **Short term — this document.** With moderate effort it shows that the V3 API covers the functionality of the V2
-   SDKs, makes the API gaps visible (error and status model, `Authority` bytes, signing with a bare key), and uses a
-   broad existing test base (65 methods, about 13,000 lines of test specifications).
-2. **Medium term — `tck-ideas.md`, Option B,** once the spec is stable, for the V3-specific concepts. The
-   infrastructure of layer 1 can be reused: bindings and the scenario DSL would both be extensions of the
-   meta-language with the same code generation.
-3. **`TCK.md` as the frame.** Its extensions (`mirror.*`, `enterprise.*`, the Mirror Node oracle as a problem) stay
-   relevant if the existing TCK is to be extended for the V3 areas instead of testing them in the new V3 TCK. That is
-   the actual open question between `TCK.md` and `tck-ideas.md`; this document does not decide it.
-
-Two real conflicts remain:
-
-- `TCK.md` proposes *hand-written* adapters, this document *generated* ones; this document replaces that part of
-  `TCK.md`.
-- `tck-ideas.md` rejects the V2 runner — as the basis of the V3 TCK. For a compatibility check that rejection
-  applies only in part; this should be stated explicitly in the team, otherwise this document reads like a step back.
+This document covers only what the TCK tests today, essentially `consensusnode.*`: nothing for `base.*`,
+`mirrornode.*`, `enterprise.*` or the SPI.
 
 ## Spike
 
@@ -448,6 +389,6 @@ node, the server answers, and `setup` fails on the stub.
 - **Solo endpoints:** the mirror node gRPC and REST-Java endpoints of Solo in `tooling/tck/solo.env` are not verified.
 - **Error mapping:** which errors of the API are `-32001` (network rejected) and which `-32603` (SDK rejected) — to be
   derived from the `@@throws` ids once the gaps above are closed.
-- **Hedera specifics in the TCK** (status strings, HBAR as fee unit) versus V3's network-neutral API (see
-  [`TCK.md`](../archive/TCK.md), "Caveats"): the converters are the place to map them.
+- **Hedera specifics in the TCK** (status strings, HBAR as fee unit) versus V3's network-neutral API: the converters
+  are the place to map them.
 - **Where the bindings live:** in this repository next to `spec/`, or in the TCK repository.

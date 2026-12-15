@@ -154,7 +154,7 @@ files. `verify` is enough:
 ```
 
 The bindings cover 54 of the 64 TCK methods (`metalang tck check`, see `docs/runbooks/tck-binding.md`); the TCK skips the
-others (`-32601`). Against a local Solo network about 1,590 of the 2,327 TCK tests pass (`docs/archive/test-comparison-v2.md`).
+others (`-32601`). Against a local Solo network about 1,590 of the 2,327 TCK tests pass (`docs/analysis/test-comparison-v2.md`, as of 2026-11-06).
 Offline, the server can be checked with calls that need no network (`setup` succeeds, a transaction fails only at the
 connection):
 

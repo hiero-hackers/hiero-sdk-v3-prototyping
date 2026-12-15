@@ -310,7 +310,7 @@ var fixed = new FixedFee(collector, new TokenFeeAmount(ZERO_ADDRESS, 10));
    (`tokens.maxCustomFeesAllowed`) that can change, and a limit the network configures is not fixed in the API. The
    network rejects too many with `CUSTOM_FEES_LIST_TOO_LONG`. With the new annotation the field becomes
    `@@configuredByNetwork(10, "tokens.maxCustomFeesAllowed") customFees: list<CustomFee>`: documented, not checked
-   (see [`size-annotations-audit.md`](../archive/size-annotations-audit.md)).
+   (see `@@configuredByNetwork` in [`api-guideline.md`](../../guidelines/api-guideline.md)).
 5. **`allCollectorsAreExempt` on topics.** Topic fees (HIP-991) do not have the flag. Leave it on `CustomFee` with a
    rule, or move it to the token fees?
 6. **Mirror node alignment.**
