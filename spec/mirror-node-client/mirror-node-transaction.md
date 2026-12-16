@@ -17,6 +17,107 @@ The type of a transaction is a `TransactionType` that carries the value the Mirr
 not know yet (for example from a service added to the network later) is still returned as a `TransactionType` with the
 received `protocolName`, so no information is lost and the value can be used as a filter again.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TransactionType {
+        <<abstraction>>
+        +protocolName: string
+    }
+
+    class BasicTransactionType {
+        <<enumeration>>
+        ATOMIC_BATCH
+        TOPIC_CREATE
+        TOPIC_DELETE
+        TOPIC_MESSAGE_SUBMIT
+        TOPIC_UPDATE
+        CONTRACT_CALL
+        CONTRACT_CREATE
+        CONTRACT_DELETE
+        CONTRACT_UPDATE
+        CRS_PUBLICATION
+        LIVE_HASH_ADD
+        ACCOUNT_ALLOWANCE_APPROVE
+        ... 56 more
+    }
+
+    class TransactionResult {
+        <<enumeration>>
+        SUCCESS
+        FAIL
+    }
+
+    class BalanceModification {
+        <<enumeration>>
+        CREDIT
+        DEBIT
+    }
+
+    class AssessedCustomFee {
+        +amount: int64
+        +collectorAccountId: AccountId?
+        +effectivePayerAccountIds: list~AccountId~
+        +tokenId: Address?
+    }
+
+    class CustomFeeLimit {
+        +accountId: AccountId?
+        +amount: int64
+        +denominatingTokenId: Address?
+    }
+
+    class TransactionInfo {
+        +transactionId: TransactionId
+        +transactionHash: bytes
+        +batchKey: Authority?
+        +bytes: bytes?
+        +chargedTxFee: int64
+        +consensusTimestamp: zonedDateTime
+        +entityId: Address?
+        +highVolume: bool?
+        +highVolumePricingMultiplier: int64?
+        +maxCustomFees: list~CustomFeeLimit~
+        +maxFee: int64
+        +memo: bytes
+        +name: TransactionType
+        +nonce: int32
+        +node: AccountId?
+        +parentConsensusTimestamp: zonedDateTime?
+        +result: string
+        +scheduled: bool
+        +validDuration: seconds
+        +validStartTimestamp: zonedDateTime
+        +transfers: list~Transfer~
+        +tokenTransfers: list~TokenTransfer~
+        +nftTransfers: list~NftTransfer~
+        +stakingRewardTransfers: list~StakingRewardTransfer~
+        +assessedCustomFees: list~AssessedCustomFee~
+    }
+
+    class TransactionRepository {
+        <<abstraction>>
+        +findAll() Page~TransactionInfo~
+        +findAll(accountId: list~string~, limit: int32?, order: Order?, timestamp: list~string~, transactionType: TransactionType?, result: TransactionResult?, type: BalanceModification?) Page~TransactionInfo~
+        +findByAccount(accountId: AccountId) Page~TransactionInfo~
+        +findByAccountAndType(accountId: AccountId, type: TransactionType) Page~TransactionInfo~
+        +findByAccountAndResult(accountId: AccountId, result: TransactionResult) Page~TransactionInfo~
+        +findByAccountAndModification(accountId: AccountId, modification: BalanceModification) Page~TransactionInfo~
+        +findById(transactionId: TransactionId) TransactionInfo?
+        +findAllById(transactionId: TransactionId) list~TransactionInfo~
+        +findAllById(transactionId: TransactionId, nonce: int32?, scheduled: bool?) list~TransactionInfo~
+    }
+
+    TransactionType <|-- BasicTransactionType
+    TransactionInfo --> CustomFeeLimit : maxCustomFees
+    TransactionInfo --> TransactionType : name
+    TransactionInfo --> AssessedCustomFee : assessedCustomFees
+```
+
 ## Design Notes
 
 Transaction types are modelled like `consensusnode.status.TransactionStatus`: `TransactionType` is an

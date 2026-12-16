@@ -24,7 +24,11 @@ other ADRs and spec files, and a spec references documents of `docs/` other than
 - **proposals/**
   - [`custom-fees-analysis.md`](proposals/custom-fees-analysis.md) - token custom fees (HIP-18)
   - [`hooks-analysis.md`](proposals/hooks-analysis.md) - hooks (HIP-1195), deferred
+  - [`registered-nodes-analysis.md`](proposals/registered-nodes-analysis.md) - registered nodes (HIP-1137)
+  - [`transaction-size-analysis.md`](proposals/transaction-size-analysis.md) - jumbo transactions (HIP-1086, HIP-1300)
 - **analysis/**
+  - [`network-property-migration.md`](analysis/network-property-migration.md) - what the migration to
+     `NetworkProperty` (ADR-0020) touches, tooling gaps, proposed order of work
   - [`mirror-node-query-conditions.md`](analysis/mirror-node-query-conditions.md) - how the mirror node evaluates query
     conditions, with the probe results for mainnet and testnet and the report to the mirror node team
   - [`sdk-unit-test-analysis.md`](analysis/sdk-unit-test-analysis.md) - unit tests of the V2 SDKs as candidates for spec

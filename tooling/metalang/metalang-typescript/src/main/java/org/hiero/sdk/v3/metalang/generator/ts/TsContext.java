@@ -78,6 +78,22 @@ final class TsContext {
         return config;
     }
 
+    /**
+     * The bound of a type parameter declared by a type, a method or a function of the model.
+     *
+     * @param variable the type parameter
+     * @return its bound, empty if it has none or is unknown
+     */
+    java.util.Optional<org.hiero.sdk.v3.metalang.model.Type> bound(
+            final org.hiero.sdk.v3.metalang.model.Type.TypeVariable variable) {
+        return java.util.stream.Stream.concat(
+                        model.types().stream().flatMap(t -> java.util.stream.Stream.concat(t.typeParameters().stream(),
+                                t.methods().stream().flatMap(m -> m.typeParameters().stream()))),
+                        model.functions().stream().flatMap(f -> f.method().typeParameters().stream()))
+                .filter(p -> p.variable().equals(variable)).findFirst()
+                .flatMap(p -> java.util.Optional.ofNullable(p.bound()));
+    }
+
     LinkedModel model() {
         return model;
     }

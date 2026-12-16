@@ -21,6 +21,95 @@ operator account, and after it has succeeded a `TokenDissociateTransaction` of t
 only if the operator account holds no further NFT of the type. The two transactions are not atomic: if the
 dissociation fails, the NFTs stay rejected.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class NftTypeCreateParams {
+        +name: string
+        +symbol: string
+        +treasuryAccountId: AccountId?
+        +supplyType: TokenSupplyType
+        +maxSupply: int64?
+        +freezeDefault: bool
+        +tokenMemo: string?
+        +metadata: bytes
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +adminAuthority: Authority?
+        +supplyAuthority: Authority?
+        +kycAuthority: Authority?
+        +freezeAuthority: Authority?
+        +wipeAuthority: Authority?
+        +pauseAuthority: Authority?
+        +feeScheduleAuthority: Authority?
+        +metadataAuthority: Authority?
+    }
+
+    class NftTypeUpdateParams {
+        +name: string?
+        +symbol: string?
+        +treasuryAccountId: AccountId?
+        +tokenMemo: string?
+        +metadata: bytes?
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +adminAuthority: Authority?
+        +supplyAuthority: Authority?
+        +kycAuthority: Authority?
+        +freezeAuthority: Authority?
+        +wipeAuthority: Authority?
+        +pauseAuthority: Authority?
+        +feeScheduleAuthority: Authority?
+        +metadataAuthority: Authority?
+    }
+
+    class NftService {
+        +createNftType(name: string, symbol: string) NftMetadata
+        +createNftType(name: string, symbol: string, supplyAuthority: Authority) NftMetadata
+        +createNftType(name: string, symbol: string, treasuryAccount: AccountId, supplyAuthority: Authority) NftMetadata
+        +createNftType(params: NftTypeCreateParams) NftMetadata
+        +associateNft(accountId: AccountId, tokenIds: Address...) void
+        +dissociateNft(accountId: AccountId, tokenIds: Address...) void
+        +mintNft(tokenId: Address, metadata: bytes) Nft
+        +mintNfts(tokenId: Address, metadata: bytes...) list~Nft~
+        +burnNft(tokenId: Address, serialNumber: int64) void
+        +burnNft(nft: Nft) void
+        +burnNfts(tokenId: Address, serialNumbers: set~int64~) void
+        +burnNfts(nfts: set~Nft~) void
+        +transferNft(tokenId: Address, serialNumber: int64, fromAccountId: AccountId, toAccountId: AccountId) void
+        +transferNfts(nft: Nft, fromAccountId: AccountId, toAccountId: AccountId) void
+        +transferNfts(tokenId: Address, serialNumbers: list~int64~, fromAccountId: AccountId, toAccountId: AccountId) void
+        +transferNfts(nfts: set~Nft~, fromAccountId: AccountId, toAccountId: AccountId) void
+        +updateNftType(tokenId: Address, params: NftTypeUpdateParams) void
+        +deleteNftType(tokenId: Address) void
+        +updateNftMetadata(tokenId: Address, serialNumbers: set~int64~, metadata: bytes) void
+        +freezeNft(tokenId: Address, accountId: AccountId) void
+        +unfreezeNft(tokenId: Address, accountId: AccountId) void
+        +grantNftKyc(tokenId: Address, accountId: AccountId) void
+        +revokeNftKyc(tokenId: Address, accountId: AccountId) void
+        +pauseNftType(tokenId: Address) void
+        +unpauseNftType(tokenId: Address) void
+        +wipeNfts(tokenId: Address, accountId: AccountId, serialNumbers: set~int64~) void
+        +airdropNfts(tokenId: Address, serialNumbers: set~int64~, toAccountId: AccountId) void
+        +rejectNfts(tokenId: Address, serialNumbers: set~int64~) void
+        +rejectNftsAndDissociate(tokenId: Address, serialNumbers: set~int64~) void
+        +findAllTypes() Page~NftMetadata~
+        +findTypesByOwner(ownerId: AccountId) Page~NftMetadata~
+        +findTypeById(tokenId: Address) NftMetadata?
+        +findByOwner(ownerId: AccountId) Page~Nft~
+        +findByType(tokenId: Address) Page~Nft~
+        +findByTypeAndSerial(tokenId: Address, serialNumber: int64) Nft?
+        +findByOwnerAndType(ownerId: AccountId, tokenId: Address) Page~Nft~
+        +findByOwnerAndTypeAndSerial(ownerId: AccountId, tokenId: Address, serialNumber: int64) Nft?
+    }
+```
+
 ## API Schema
 
 ```

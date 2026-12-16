@@ -15,6 +15,34 @@ failed mirror node request).
 optional pre-release label and optional build metadata, for example the version of the protocol or of the software of
 a network node. `toString()` returns its canonical text, such as `0.49.1-rc.1+exp.sha.5114f85`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Page~T~ {
+        <<abstraction>>
+        +data: list~T~
+        +size: int32
+        +pageIndex: int32
+        +hasNext() bool
+        +isFirst() bool
+        +next() Page~T~
+        +first() Page~T~
+    }
+
+    class SemanticVersion {
+        +major: int32
+        +minor: int32
+        +patch: int32
+        +preReleaseLabel: string
+        +buildMetadata: string
+        +toString() string
+    }
+```
+
 ## API Schema
 
 ```

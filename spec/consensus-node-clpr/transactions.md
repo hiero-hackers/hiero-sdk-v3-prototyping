@@ -73,6 +73,110 @@ stake recipient fails with `INVALID_SIGNATURE`.
 
 None of the CLPR transactions can be scheduled.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ClprChannelOwnershipProof {
+        +channelId: bytes
+        +publicKey: PublicKey
+        +signature: bytes
+        +create(channelId: bytes, privateKey: PrivateKey) ClprChannelOwnershipProof$
+    }
+
+    class ClprConnectorOwnershipProof {
+        +channelId: bytes
+        +salt: bytes
+        +connectorId: bytes
+        +publicKey: PublicKey
+        +signature: bytes
+        +create(channelId: bytes, salt: bytes, privateKey: PrivateKey) ClprConnectorOwnershipProof$
+    }
+
+    class ClprRegisterChannelTransaction {
+        +ownershipCommitment: bytes
+        +computeOwnershipCommitment(channelId: bytes, publicKey: PublicKey) bytes$
+    }
+
+    class ClprRegisterChannelReceipt
+
+    class ClprCompleteChannelTransaction {
+        +ownershipProof: ClprChannelOwnershipProof
+        +verifierContract: ContractId
+        +configProof: bytes
+        +endpointManifestProof: bytes
+    }
+
+    class ClprCompleteChannelReceipt
+
+    class ClprCloseChannelTransaction {
+        +channelId: bytes
+        +ownershipCommitment: bytes?
+    }
+
+    class ClprCloseChannelReceipt
+
+    class ClprSubmitBundleTransaction {
+        +channelId: bytes
+        +bundlePayload: bytes
+    }
+
+    class ClprSubmitBundleReceipt
+
+    class ClprRegisterConnectorTransaction {
+        +commitment: bytes
+        +computeConnectorId(channelId: bytes, publicKey: PublicKey, salt: bytes) bytes$
+        +computeOwnershipCommitment(connectorId: bytes, publicKey: PublicKey) bytes$
+    }
+
+    class ClprRegisterConnectorReceipt
+
+    class ClprCompleteConnectorTransaction {
+        +ownershipProof: ClprConnectorOwnershipProof
+        +connectorContract: ContractId
+        +adminAuthority: Authority
+        +lockedStake: NativeToken~ANY, ANY~
+    }
+
+    class ClprCompleteConnectorReceipt
+
+    class ClprDeregisterConnectorTransaction {
+        +channelId: bytes
+        +connectorId: bytes
+        +stakeRecipient: AccountId
+    }
+
+    class ClprDeregisterConnectorReceipt
+
+    class ClprUpdateLedgerConfigurationTransaction {
+        +throttles: ClprThrottles
+    }
+
+    class ClprUpdateLedgerConfigurationReceipt
+
+    Transaction <|-- ClprRegisterChannelTransaction
+    Receipt <|-- ClprRegisterChannelReceipt
+    Transaction <|-- ClprCompleteChannelTransaction
+    Receipt <|-- ClprCompleteChannelReceipt
+    Transaction <|-- ClprCloseChannelTransaction
+    Receipt <|-- ClprCloseChannelReceipt
+    Transaction <|-- ClprSubmitBundleTransaction
+    Receipt <|-- ClprSubmitBundleReceipt
+    Transaction <|-- ClprRegisterConnectorTransaction
+    Receipt <|-- ClprRegisterConnectorReceipt
+    Transaction <|-- ClprCompleteConnectorTransaction
+    Receipt <|-- ClprCompleteConnectorReceipt
+    Transaction <|-- ClprDeregisterConnectorTransaction
+    Receipt <|-- ClprDeregisterConnectorReceipt
+    Transaction <|-- ClprUpdateLedgerConfigurationTransaction
+    Receipt <|-- ClprUpdateLedgerConfigurationReceipt
+    ClprCompleteChannelTransaction --> ClprChannelOwnershipProof : ownershipProof
+    ClprCompleteConnectorTransaction --> ClprConnectorOwnershipProof : ownershipProof
+```
+
 ## Design Notes
 
 - **Source.** The API follows the SDK proposal for HIP-1535 (hiero-ledger/sdk-collaboration-hub,

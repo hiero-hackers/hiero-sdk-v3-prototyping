@@ -225,9 +225,12 @@ tooling/metalang/               # Prototype tooling, multi-module Maven build (s
 **Before writing or editing any `spec/*.md`, read `guidelines/api-guideline.md`** — it is the source of truth. Key
 points to keep specs valid and consistent:
 
-- Each spec file follows the same skeleton: `# Title` → `## Description` → optional `## Design Notes` →
-  `## API Schema` (a fenced code block) → optional `## Default Instances for Testing` → optional `## Examples` → optional
-  `## Testing` → `## Questions & Comments`.
+- Each spec file follows the same skeleton: `# Title` → `## Description` → `## Class Diagram` → optional
+  `## Design Notes` → `## API Schema` (a fenced code block) → optional `## Default Instances for Testing` → optional
+  `## Examples` → optional `## Testing` → `## Questions & Comments`.
+- `## Class Diagram` is a Mermaid diagram **generated** from the API schema — never edit it by hand. After changing a
+  schema, run `java -jar tooling/metalang/target/metalang-0.1.0-SNAPSHOT-cli.jar diagrams spec`; `doc.class-diagram`
+  warns about a missing or outdated diagram. A hand-drawn diagram that explains a design belongs to `## Design Notes`.
 - `## Testing` may hold `tests` code blocks in the test language of `guidelines/test-language.md`
   (`test "name" { let key = DEFAULT(PrivateKey) ... assertEquals(expected: ..., actual: ...) }`). The validator
   resolves them against the model (`test.*` rules); the Java generator turns them into `<Spec>SpecTest` classes.
@@ -335,8 +338,11 @@ runbook: how the copy was made, file inventory, filled stubs, build and verify, 
 Four spec problems made the implementation harder than it should be; they are recorded in the `## Questions &
 Comments` of the respective spec files and are its real output:
 
-1. `HieroClient` is a record and `Network` carries no consensus nodes, so a client cannot reach its
-   network - the `NetworkSetting` passed to `ClientFactory` is dropped.
+1. ~~`HieroClient` is a record and `Network` carries no consensus nodes, so a client cannot reach its
+   network - the `NetworkSetting` passed to `ClientFactory` is dropped.~~ Resolved in the specs by
+   [ADR-0021](docs/adr/0021-client-holds-its-typed-network-setting.md): `HieroClient` is an abstraction holding its
+   `NetworkSetting<$$Unit>`; [ADR-0022](docs/adr/0022-clients-are-closed.md) adds `close()` to every client. Not yet
+   carried over to `impl`.
 2. ~~`Response` is a record holding only a `TransactionId`, yet `queryReceipt()` has to reach the network.~~ Resolved
    by [ADR-0013](docs/adr/0013-untyped-receipts-for-the-receipt-query-by-id.md): `Response` holds the transaction
    type and the node, `queryReceipt(client)` takes the client, and `TransactionReceiptQuery` reads a receipt by id.
@@ -344,7 +350,8 @@ Comments` of the respective spec files and are its real output:
 4. ~~`BasicTransactionStatus` has no `SUCCESS`; the protocol value is 22.~~ Resolved: `status.md` lists every value of
    the protocol's `ResponseCodeEnum`.
 
-`ClientRuntime` (in `impl`) bridges (1) with a process-wide registry - a workaround, not a design.
+`ClientRuntime` (in `impl`) bridges (1) with a process-wide registry - a workaround, not a design; it goes when
+ADR-0021 is carried over to `impl`.
 
 ## How to make changes
 

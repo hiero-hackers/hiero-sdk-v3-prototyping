@@ -31,6 +31,19 @@ server would make unrelated workflows wait for each other. Framework integration
 scope (for example request scope) so that injected services just work. Consistency across process boundaries is not
 supported yet.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Session {
+        <<abstraction>>
+        +awaitConsistency() void
+    }
+```
+
 ## Design Notes
 
 The service layer is a layer on top of the classical SDK functionalities (that exist in V2 and V3). The idea is to
@@ -131,7 +144,7 @@ abstraction Session {
 }
 
 // Creates a session that pays for and signs every transaction with the operator account.
-@@static Session createSession(networkSettings: NetworkSetting, operatorAccount: Account)
+@@static Session createSession(networkSettings: NetworkSetting<ANY>, operatorAccount: Account)
 ```
 
 ## Questions & Comments

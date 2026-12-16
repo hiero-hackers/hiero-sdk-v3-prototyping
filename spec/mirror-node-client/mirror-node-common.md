@@ -10,6 +10,64 @@ tinybars, token amounts in the token's smallest unit.
 Also shared: the sort order of a list query (`Order`) and the period an entity or a value is valid for
 (`TimestampRange`).
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Order {
+        <<enumeration>>
+        ASC
+        DESC
+    }
+
+    class TimestampRange {
+        +from: zonedDateTime
+        +to: zonedDateTime?
+    }
+
+    class Transfer {
+        +account: AccountId
+        +amount: int64
+        +isApproval: bool
+    }
+
+    class TokenTransfer {
+        +tokenId: Address
+        +account: AccountId
+        +amount: int64
+        +isApproval: bool
+    }
+
+    class NftTransferParties {
+        +senderAccountId: AccountId?
+        +receiverAccountId: AccountId?
+        +tokenId: Address
+    }
+
+    class NftTransfer {
+        +isApproval: bool
+        +parties: NftTransferParties
+        +serialNumber: int64
+    }
+
+    class StakingRewardTransfer {
+        +account: AccountId
+        +amount: int64
+    }
+
+    class FixedFee {
+        +allCollectorsAreExempt: bool
+        +amount: int64
+        +collectorAccountId: AccountId?
+        +denominatingTokenId: Address?
+    }
+
+    NftTransfer --> NftTransferParties : parties
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

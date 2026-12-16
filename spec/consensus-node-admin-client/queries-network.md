@@ -16,6 +16,41 @@ Queries for network operators and tooling that need a live view of the consensus
 Ordinary applications rarely need these queries: a `HieroClient` already knows the network's version and node list
 from its network settings. A free node list is also available from a mirror node.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class NetworkVersionInfo {
+        +hapiVersion: SemanticVersion
+        +servicesVersion: SemanticVersion
+    }
+
+    class NetworkVersionInfoQuery
+
+    class NodeAddress {
+        +nodeId: int64
+        +accountId: AccountId
+        +serviceEndpoints: list~ServiceEndpoint~
+        +description: string
+        +gossipCaCertificate: bytes
+        +grpcCertificateHash: bytes
+        +rsaPublicKey: bytes
+    }
+
+    class NodeAddressBook {
+        +nodes: list~NodeAddress~
+    }
+
+    class NodeAddressBookQuery
+
+    FreeQuery <|-- NetworkVersionInfoQuery
+    PaidQuery <|-- NodeAddressBookQuery
+    NodeAddressBook --> NodeAddress : nodes
+```
+
 ## Design Notes
 
 Both queries are admin-flavoured in the sense that ordinary applications normally do not

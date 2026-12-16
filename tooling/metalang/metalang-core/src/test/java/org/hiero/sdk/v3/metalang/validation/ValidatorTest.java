@@ -5,6 +5,7 @@ import static org.hiero.sdk.v3.metalang.TestSpecs.diagnostics;
 import static org.hiero.sdk.v3.metalang.TestSpecs.ruleIds;
 
 import java.util.List;
+import org.hiero.sdk.v3.metalang.TestSpecs;
 import org.hiero.sdk.v3.metalang.diagnostic.Diagnostic;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -733,8 +734,10 @@ class ValidatorTest {
 
             // THEN
             assertThat(diagnostics).extracting(Diagnostic::ruleId).containsOnly("default.value-type");
-            // schema line n is Markdown line n + 9; the findings are u, f, s2, b2, k3, k4, n, p, p3, p4, p5
-            assertThat(diagnostics).extracting(d -> d.location().line() - 9).containsExactly(
+            // schema line n is Markdown line n + offset: the schema starts three lines below its heading (the class
+            // diagram before it varies in length); the findings are u, f, s2, b2, k3, k4, n, p, p3, p4, p5
+            final int offset = TestSpecs.markdown(schema).lines().toList().indexOf("## API Schema") + 3;
+            assertThat(diagnostics).extracting(d -> d.location().line() - offset).containsExactly(
                     6, 7, 10, 12, 17, 18, 19, 21, 23, 24, 25);
         }
 

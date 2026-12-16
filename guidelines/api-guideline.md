@@ -852,6 +852,28 @@ rule**: a statement in the `## Description` that starts with the marker `` `rule
   `rule:<namespace>/<id>`, so that the results of a test run show which rule is checked in which language.
   Hand-written code and tests of an SDK refer to a rule by its id as well (`// rule node-choice: ...`).
 
+### Class diagram
+
+Every spec that declares types has a `## Class Diagram` section directly after `## Description`: a Mermaid
+`classDiagram` of the types of the file. It is **generated** from the `## API Schema` and never edited by hand:
+
+```bash
+java -jar tooling/metalang/target/metalang-0.1.0-SNAPSHOT-cli.jar diagrams spec
+```
+
+writes or updates the section of every spec (and removes it from a spec that declares no type); `doc.class-diagram`
+warns when the section is missing or no longer matches the schema. Run the command after every change of a schema.
+
+The diagram shows each type of the file with its fields, methods and enum values, the inheritance (also from types of
+other files) and the fields that refer to another type of the same file. A nullable field or return type ends with
+`?`, a varargs parameter with `...`, a static method with `$`; type arguments use Mermaid's `~T~`, without the `$$` of
+type parameters; abstractions are marked `<<abstraction>>` (`<<sealed>>` if sealed), enums `<<enumeration>>` with at
+most 12 of their values. Functions and constants of the namespace are not shown.
+
+The section is not part of the API documentation, and it does not replace a diagram that explains a design: such a
+diagram, drawn by hand for one aspect, belongs to `## Design Notes` (as the address hierarchy in
+[`ledger.md`](../spec/base/ledger.md)).
+
 ### Namespace
 
 Namespaces can be used to group related data types and methods.
@@ -1386,7 +1408,7 @@ Do not put into API documentation — neither in the spec comments nor in docume
   (packages, nullness annotations, exception types);
 - notes about the specification process: open questions, TODOs, review discussions, alternatives that were rejected.
   Open points belong in the `## Questions & Comments` section; settled design rationale belongs in the optional
-  `## Design Notes` section (directly after `## Description`) or in an ADR.
+  `## Design Notes` section (after `## Description` and `## Class Diagram`) or in an ADR.
 
 A comment placed directly above (or behind) a declaration documents that declaration; a comment separated from the
 next declaration by a blank line is not part of the API documentation and can be used for remarks to spec authors.

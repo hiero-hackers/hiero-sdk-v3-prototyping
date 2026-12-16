@@ -79,6 +79,72 @@ now (here: `submitAuthority`) does not need to sign creation.
   immutable, or removing `submitAuthority` to make the topic public) is not supported yet.
 - `autoRenewAccount` can be removed by setting it to `ZERO_ADDRESS`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TopicCreateTransaction {
+        +adminAuthority: Authority?
+        +submitAuthority: Authority?
+        +topicMemo: string?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+    }
+
+    class TopicCreateReceipt {
+        +topicId: Address
+    }
+
+    class TopicUpdateTransaction {
+        +topicId: Address
+        +adminAuthority: Authority?
+        +submitAuthority: Authority?
+        +topicMemo: string?
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+    }
+
+    class TopicUpdateReceipt
+
+    class TopicDeleteTransaction {
+        +topicId: Address
+    }
+
+    class TopicDeleteReceipt
+
+    class TopicMessageSubmitTransaction {
+        +topicId: Address
+        +message: bytes
+        +chunk: TopicMessageChunk?
+    }
+
+    class TopicMessageChunk {
+        +number: int32
+        +total: int32
+        +initialTransactionId: TransactionId?
+    }
+
+    class TopicMessageSubmitReceipt {
+        +sequenceNumber: int64
+        +runningHash: bytes
+        +runningHashVersion: int64
+    }
+
+    Transaction <|-- TopicCreateTransaction
+    Receipt <|-- TopicCreateReceipt
+    Transaction <|-- TopicUpdateTransaction
+    Receipt <|-- TopicUpdateReceipt
+    Transaction <|-- TopicDeleteTransaction
+    Receipt <|-- TopicDeleteReceipt
+    Transaction <|-- TopicMessageSubmitTransaction
+    Receipt <|-- TopicMessageSubmitReceipt
+    TopicMessageSubmitTransaction --> TopicMessageChunk : chunk
+```
+
 ## Design Notes
 
 - The HIP-991 custom-fee fields (`customFees`, `feeScheduleAuthority`, `feeExemptAuthorities`) and the custom fee

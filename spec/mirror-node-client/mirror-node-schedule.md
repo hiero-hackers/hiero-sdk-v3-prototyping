@@ -10,6 +10,56 @@ collected the signatures it needs, or until it expires. Use the `ScheduleReposit
 A `Schedule` carries the scheduled transaction body, who created it and who pays for it, the signatures collected so
 far, and when it was created, executed or expires.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class SignatureType {
+        <<enumeration>>
+        CONTRACT
+        ED25519
+        RSA_3072
+        ECDSA_384
+        ECDSA_SECP256K1
+        UNKNOWN
+    }
+
+    class ScheduleSignature {
+        +consensusTimestamp: zonedDateTime
+        +publicKeyPrefix: bytes
+        +signature: bytes
+        +type: SignatureType
+    }
+
+    class Schedule {
+        +adminKey: Authority?
+        +consensusTimestamp: zonedDateTime
+        +creatorAccountId: AccountId
+        +deleted: bool
+        +executedTimestamp: zonedDateTime?
+        +expirationTime: zonedDateTime?
+        +memo: string
+        +payerAccountId: AccountId
+        +scheduleId: Address
+        +signatures: list~ScheduleSignature~
+        +transactionBody: bytes
+        +waitForExpiry: bool
+    }
+
+    class ScheduleRepository {
+        <<abstraction>>
+        +findById(scheduleId: Address) Schedule?
+        +findAll() Page~Schedule~
+        +findAll(accountId: list~string~, limit: int32?, order: Order?, scheduleId: list~string~) Page~Schedule~
+    }
+
+    ScheduleSignature --> SignatureType : type
+    Schedule --> ScheduleSignature : signatures
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

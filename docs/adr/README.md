@@ -31,3 +31,5 @@ deleted — superseded ADRs link forward to the decision that replaces them.
 | [0018](0018-account-signs-through-a-transaction-signer.md) | An account signs through a `TransactionSigner`, not a `PrivateKey` | Accepted |
 | [0019](0019-derivation-paths-in-the-network-setting.md) | The network setting provides the derivation paths of mnemonic keys; the SDK derives nothing | Proposed |
 | [0020](0020-values-configured-by-the-network.md) | Values configured by the network: limits are only documented, used values are typed property keys | Accepted |
+| [0021](0021-client-holds-its-typed-network-setting.md) | A `HieroClient` is an abstraction that holds its typed `NetworkSetting` | Accepted |
+| [0022](0022-clients-are-closed.md) | Every client of a node is closed with `close()` | Accepted |

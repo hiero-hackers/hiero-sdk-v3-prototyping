@@ -106,6 +106,143 @@ right now (`supplyAuthority`, `kycAuthority`, `freezeAuthority`, `wipeAuthority`
 - Each token key is an `Authority`, so it can be a single key, a contract, or an m-of-n threshold.
   Clearing a key to an irrevocably-empty state (HIP-540) is not supported yet.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TokenCreateTransaction {
+        +name: string
+        +symbol: string
+        +tokenType: TokenType
+        +decimals: int32
+        +initialSupply: int64
+        +treasuryAccountId: AccountId
+        +supplyType: TokenSupplyType
+        +maxSupply: int64?
+        +freezeDefault: bool
+        +tokenMemo: string?
+        +metadata: bytes
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +adminAuthority: Authority?
+        +supplyAuthority: Authority?
+        +kycAuthority: Authority?
+        +freezeAuthority: Authority?
+        +wipeAuthority: Authority?
+        +pauseAuthority: Authority?
+        +feeScheduleAuthority: Authority?
+        +metadataAuthority: Authority?
+    }
+
+    class TokenCreateReceipt {
+        +tokenId: Address
+    }
+
+    class TokenUpdateTransaction {
+        +tokenId: Address
+        +name: string?
+        +symbol: string?
+        +treasuryAccountId: AccountId?
+        +tokenMemo: string?
+        +metadata: bytes?
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +adminAuthority: Authority?
+        +supplyAuthority: Authority?
+        +kycAuthority: Authority?
+        +freezeAuthority: Authority?
+        +wipeAuthority: Authority?
+        +pauseAuthority: Authority?
+        +feeScheduleAuthority: Authority?
+        +metadataAuthority: Authority?
+    }
+
+    class TokenUpdateReceipt
+
+    class TokenDeleteTransaction {
+        +tokenId: Address
+    }
+
+    class TokenDeleteReceipt
+
+    class TokenAssociateTransaction {
+        +accountId: AccountId
+        +tokens: set~Address~
+    }
+
+    class TokenAssociateReceipt
+
+    class TokenDissociateTransaction {
+        +accountId: AccountId
+        +tokens: set~Address~
+    }
+
+    class TokenDissociateReceipt
+
+    class TokenMintTransaction~Receipt, Self~ {
+        <<sealed>>
+        +tokenId: Address
+    }
+
+    class TokenMintFungibleTransaction {
+        +amount: int64
+    }
+
+    class TokenMintNftTransaction {
+        +metadata: list~bytes~
+    }
+
+    class TokenMintReceipt {
+        +totalSupply: int64
+    }
+
+    class TokenMintNftReceipt {
+        +serials: list~int64~
+    }
+
+    class TokenBurnTransaction~Self~ {
+        <<sealed>>
+        +tokenId: Address
+    }
+
+    class TokenBurnFungibleTransaction {
+        +amount: int64
+    }
+
+    class TokenBurnNftTransaction {
+        +serials: list~int64~
+    }
+
+    class TokenBurnReceipt {
+        +totalSupply: int64
+    }
+
+    Transaction <|-- TokenCreateTransaction
+    Receipt <|-- TokenCreateReceipt
+    Transaction <|-- TokenUpdateTransaction
+    Receipt <|-- TokenUpdateReceipt
+    Transaction <|-- TokenDeleteTransaction
+    Receipt <|-- TokenDeleteReceipt
+    Transaction <|-- TokenAssociateTransaction
+    Receipt <|-- TokenAssociateReceipt
+    Transaction <|-- TokenDissociateTransaction
+    Receipt <|-- TokenDissociateReceipt
+    Transaction <|-- TokenMintTransaction
+    TokenMintTransaction <|-- TokenMintFungibleTransaction
+    TokenMintTransaction <|-- TokenMintNftTransaction
+    Receipt <|-- TokenMintReceipt
+    TokenMintReceipt <|-- TokenMintNftReceipt
+    Transaction <|-- TokenBurnTransaction
+    TokenBurnTransaction <|-- TokenBurnFungibleTransaction
+    TokenBurnTransaction <|-- TokenBurnNftTransaction
+    Receipt <|-- TokenBurnReceipt
+```
+
 ## Design Notes
 
 - The remaining HTS transactions are split over further files: the management transactions are

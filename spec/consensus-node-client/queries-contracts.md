@@ -45,6 +45,56 @@ and a gas estimation (`ContractRepository.call` of `mirrornode.contract`).
 Querying a deleted contract does not fail: `ContractInfoQuery` returns a `ContractInfo` with `deleted = true`. Check
 `ContractInfo.deleted` instead of treating empty bytecode as proof of deletion.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ContractCallQuery {
+        +contractId: ContractId
+        +gas: int64
+        +callData: bytes
+        +senderId: AccountId?
+    }
+
+    class ContractInfo {
+        +contractId: ContractId
+        +accountId: AccountId
+        +evmAddress: EvmAddress
+        +adminAuthority: Authority?
+        +expirationTime: zonedDateTime
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +storage: int64
+        +contractMemo: string
+        +balance: NativeToken~ANY, ANY~
+        +deleted: bool
+        +maxAutomaticTokenAssociations: int32
+        +stakedAccountId: AccountId?
+        +stakedNodeId: int64?
+        +declineStakingReward: bool
+    }
+
+    class ContractInfoQuery {
+        +contractId: ContractId
+    }
+
+    class ContractBytecode {
+        +contractId: ContractId
+        +bytecode: bytes
+    }
+
+    class ContractBytecodeQuery {
+        +contractId: ContractId
+    }
+
+    PaidQuery <|-- ContractCallQuery
+    PaidQuery <|-- ContractInfoQuery
+    PaidQuery <|-- ContractBytecodeQuery
+```
+
 ## Design Notes
 
 All three queries extend `PaidQuery`; see [`queries.md`](queries.md) for the payment and envelope semantics.

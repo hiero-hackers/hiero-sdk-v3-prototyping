@@ -4,6 +4,132 @@
 
 Small spec that uses every element of the linked model.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Entity~Id~ {
+        <<abstraction>>
+        +id: Id?
+        +sameAs(other: Entity~O~) bool
+    }
+
+    class Product {
+        +id: int64
+        +name: string
+        +price: Money
+        +related(limit: int32) list~Product~
+    }
+
+    class Coded {
+        <<abstraction>>
+        +code: int8
+    }
+
+    class Priced {
+        <<abstraction>>
+        +price: Money
+        +gross(taxRate: double) Money
+    }
+
+    class Labelled~Self~ {
+        <<abstraction>>
+        +label: string?
+    }
+
+    class Shape {
+        <<sealed>>
+        +size: int32?
+        +unit() Shape$
+    }
+
+    class Circle {
+        +size: int32
+    }
+
+    class Square
+
+    class Category {
+        <<enumeration>>
+        FOOD
+        OTHER
+        LEGACY
+        MISC
+        +isFood() bool
+        +byCode(code: int8) Category$
+    }
+
+    class Flag {
+        <<enumeration>>
+        ON
+        OFF
+    }
+
+    class Address {
+        +street: string
+        +zip: string?
+        +website: string?
+        +map: string
+    }
+
+    class Cart~Item~ {
+        +items: list~Item~
+        +coupons: set~string~
+        +notes: map~string, string~
+        +quantity: int32
+        +discount: int32?
+        +legacy: bool
+        +category: Category
+        +total: Money
+        +sum() Money
+        +empty() Cart~string~$
+    }
+
+    class Attachment {
+        +content: bytes
+        +checksum: bytes?
+        +weight: double
+        +count: int32?
+    }
+
+    class Hash {
+        +value: bytes
+        +toString() string
+    }
+
+    class Counter {
+        +value: int32
+    }
+
+    class Printer {
+        +print() void
+    }
+
+    class Base {
+        +a: int32
+    }
+
+    class Derived {
+        +b: int32
+    }
+
+    class Listing {
+        +entity: Entity~string~
+    }
+
+    Entity <|-- Product
+    Shape <|-- Circle
+    Shape <|-- Square
+    Priced <|-- Square
+    Coded <|-- Category
+    Base <|-- Derived
+    Cart --> Category : category
+    Listing --> Entity : entity
+```
+
 ## API Schema
 
 ```

@@ -16,6 +16,40 @@ time. The operator account of the `Session` pays for every transaction.
 on its own. `claimRewards` therefore submits a transaction that involves the account without changing it: an
 `AccountUpdateTransaction` of the account that sets `declineStakingReward` to its current value.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class StakingInfo {
+        +accountId: AccountId
+        +stakedNodeId: int64?
+        +stakedAccountId: AccountId?
+        +declineRewards: bool
+        +stakePeriodStart: zonedDateTime?
+        +pendingReward: NativeToken~ANY, ANY~
+    }
+
+    class StakingReward {
+        +accountId: AccountId
+        +amount: NativeToken~ANY, ANY~
+        +timestamp: zonedDateTime
+    }
+
+    class StakingService {
+        +stakeToNode(accountId: AccountId, nodeId: int64) void
+        +stakeToAccount(accountId: AccountId, stakedAccountId: AccountId) void
+        +unstake(accountId: AccountId) void
+        +declineRewards(accountId: AccountId) void
+        +acceptRewards(accountId: AccountId) void
+        +claimRewards(accountId: AccountId) void
+        +getStakingInfo(accountId: AccountId) StakingInfo?
+        +findRewards(accountId: AccountId) Page~StakingReward~
+    }
+```
+
 ## Design Notes
 
 - **A service of its own.** Staking is set on the account (`AccountUpdateTransaction`), but it is a topic of its own

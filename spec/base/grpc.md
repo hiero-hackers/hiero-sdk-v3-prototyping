@@ -9,6 +9,20 @@ the gRPC-related types that are part of the public API, such as `MethodDescripto
 a single gRPC method; it is mainly relevant when extending the SDK with custom services or
 transaction types.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class MethodDescriptor {
+        <<abstraction>>
+        +serviceName: string
+        +methodName: string
+    }
+```
+
 ## Design Notes
 
 `MethodDescriptor` is a minimal placeholder to express the SPI dependency on gRPC. Concrete

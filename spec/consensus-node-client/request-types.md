@@ -14,6 +14,38 @@ The set of request types is open. Every request type the SDK knows is registered
 own request types (the CLPR module, for example, `ClprRequestType`). `getRequestType(code)` returns the request type
 of a code.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class RequestType {
+        <<abstraction>>
+        +code: int32
+    }
+
+    class BasicRequestType {
+        <<enumeration>>
+        NONE
+        CRYPTO_TRANSFER
+        CRYPTO_UPDATE
+        CRYPTO_DELETE
+        CRYPTO_ADD_LIVE_HASH
+        CRYPTO_DELETE_LIVE_HASH
+        CONTRACT_CALL
+        CONTRACT_CREATE
+        CONTRACT_UPDATE
+        FILE_CREATE
+        FILE_APPEND
+        FILE_UPDATE
+        ... 87 more
+    }
+
+    RequestType <|-- BasicRequestType
+```
+
 ## Design Notes
 
 The decision is recorded in [ADR-0017](../../docs/adr/0017-request-types-registered-through-the-spi.md).

@@ -43,6 +43,94 @@ The text forms and the checksum of an entity id are the same in every SDK:
   a number (addressed by an EVM address or a key alias), for which HIP-15 defines no checksum; otherwise it is `true`
   exactly if the checksum is the checksum of the id on that network. Parsing an id never validates its checksum.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Network~Unit~ {
+        +id: bytes
+        +name: string?
+        +nativeTokenUnit: Unit
+    }
+
+    class BaseAddress {
+        <<abstraction>>
+        +shard: uint64
+        +realm: uint64
+        +checksum: string
+        +num: uint64?
+        +validateChecksum(network: Network~ANY~) bool
+        +toString() string
+        +toStringWithChecksum() string
+    }
+
+    class Address {
+        +num: uint64
+        +fromString(address: string) Address$
+    }
+
+    class EvmCapableAddress {
+        <<abstraction>>
+        +evmAddress: EvmAddress?
+    }
+
+    class ContractId {
+        +fromString(value: string) ContractId$
+        +fromEvmAddress(shard: uint64, realm: uint64, address: EvmAddress) ContractId$
+    }
+
+    class AccountId {
+        +alias: bytes?
+        +fromString(value: string) AccountId$
+        +fromEvmAddress(shard: uint64, realm: uint64, address: EvmAddress) AccountId$
+    }
+
+    class TransactionId {
+        <<abstraction>>
+        +accountId: AccountId
+        +validStart: zonedDateTime
+        +nonce: int32?
+        +toString() string
+        +toStringWithChecksum() string
+        +generateTransactionId(accountId: Address) TransactionId$
+        +fromString(transactionId: string) TransactionId$
+    }
+
+    class IpAddress {
+        +bytes: bytes
+        +toString() string
+        +fromString(value: string) IpAddress$
+        +fromBytes(value: bytes) IpAddress$
+    }
+
+    class ConsensusNode {
+        +ip: IpAddress
+        +port: uint16
+        +account: AccountId
+    }
+
+    class MirrorNode {
+        +restBaseUrl: string
+    }
+
+    class BlockNode {
+        +host: string
+        +port: uint16
+        +requiresTls: bool
+    }
+
+    BaseAddress <|-- Address
+    BaseAddress <|-- EvmCapableAddress
+    EvmCapableAddress <|-- ContractId
+    EvmCapableAddress <|-- AccountId
+    TransactionId --> AccountId : accountId
+    ConsensusNode --> IpAddress : ip
+    ConsensusNode --> AccountId : account
+```
+
 ## Design Notes
 
 ### The address hierarchy

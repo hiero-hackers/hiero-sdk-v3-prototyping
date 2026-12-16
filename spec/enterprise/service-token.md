@@ -22,6 +22,86 @@ without being wanted; `rejectTokenAndDissociate` also removes the association.
 operator account of every given token, and after it has succeeded a `TokenDissociateTransaction` of these tokens. The
 two transactions are not atomic: if the dissociation fails, the tokens stay rejected.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TokenCreateParams {
+        +name: string
+        +symbol: string
+        +treasuryAccountId: AccountId?
+        +decimals: int32
+        +initialSupply: int64
+        +supplyType: TokenSupplyType
+        +maxSupply: int64?
+        +freezeDefault: bool
+        +tokenMemo: string?
+        +metadata: bytes
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +adminAuthority: Authority?
+        +supplyAuthority: Authority?
+        +kycAuthority: Authority?
+        +freezeAuthority: Authority?
+        +wipeAuthority: Authority?
+        +pauseAuthority: Authority?
+        +feeScheduleAuthority: Authority?
+        +metadataAuthority: Authority?
+    }
+
+    class TokenUpdateParams {
+        +name: string?
+        +symbol: string?
+        +treasuryAccountId: AccountId?
+        +tokenMemo: string?
+        +metadata: bytes?
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +adminAuthority: Authority?
+        +supplyAuthority: Authority?
+        +kycAuthority: Authority?
+        +freezeAuthority: Authority?
+        +wipeAuthority: Authority?
+        +pauseAuthority: Authority?
+        +feeScheduleAuthority: Authority?
+        +metadataAuthority: Authority?
+    }
+
+    class FungibleTokenService {
+        +createToken(name: string, symbol: string) Address
+        +createToken(name: string, symbol: string, supplyAuthority: Authority) Address
+        +createToken(name: string, symbol: string, treasuryAccount: AccountId, supplyAuthority: Authority) Address
+        +createToken(params: TokenCreateParams) Address
+        +associateToken(accountId: AccountId, tokenIds: Address...) void
+        +dissociateToken(accountId: AccountId, tokenIds: Address...) void
+        +mintToken(tokenId: Address, amount: int64) int64
+        +burnToken(tokenId: Address, amount: int64) int64
+        +transferToken(tokenId: Address, toAccountId: AccountId, amount: int64) void
+        +transferToken(tokenId: Address, fromAccountId: AccountId, toAccountId: AccountId, amount: int64) void
+        +updateToken(tokenId: Address, params: TokenUpdateParams) void
+        +deleteToken(tokenId: Address) void
+        +freezeToken(tokenId: Address, accountId: AccountId) void
+        +unfreezeToken(tokenId: Address, accountId: AccountId) void
+        +grantTokenKyc(tokenId: Address, accountId: AccountId) void
+        +revokeTokenKyc(tokenId: Address, accountId: AccountId) void
+        +pauseToken(tokenId: Address) void
+        +unpauseToken(tokenId: Address) void
+        +wipeToken(tokenId: Address, accountId: AccountId, amount: int64) int64
+        +airdropToken(tokenId: Address, toAccountId: AccountId, amount: int64) void
+        +rejectToken(tokenIds: Address...) void
+        +rejectTokenAndDissociate(tokenIds: Address...) void
+        +findById(tokenId: Address) TokenInfo?
+        +findByAccount(accountId: AccountId) Page~Token~
+        +getBalances(tokenId: Address) Page~Balance~
+        +getBalancesForAccount(tokenId: Address, accountId: AccountId) Page~Balance~
+    }
+```
+
 ## API Schema
 
 ```

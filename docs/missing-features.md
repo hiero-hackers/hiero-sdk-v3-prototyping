@@ -66,7 +66,9 @@ removed without renumbering the others.
   `SignedTransaction` bytes, one per target node) can be reconstructed from `PackedTransaction.toBytes()` or from
   `signableBodies()` plus the collected signatures. Revisit once a consumer in `mirrornode.*` or `enterprise.service.*`
   needs it (mirror-node lookup by hash); adding the accessors later is purely additive.
-- Jumbo transactions (HIP-1300): `bodySize`, `bodySizeAllChunks`.
+- Jumbo transactions (HIP-1086, HIP-1300): the sizes of a packed transaction and the size limits. V3 has no chunks in
+  the consensus node client, so `bodySizeAllChunks` has no counterpart. Analysis of the V2 SDKs and a first V3
+  proposal: [`transaction-size-analysis.md`](proposals/transaction-size-analysis.md).
 - **Child and duplicate records.** `TransactionReceiptQuery` returns the receipts of children and duplicates, but the
   record path (`Response.queryRecord(client)`) returns only the single record (`include_child_records`,
   `includeDuplicates`). The main use case is the child transactions of a contract call; child records are of other
@@ -79,7 +81,9 @@ removed without renumbering the others.
 
 - **Registered nodes (HIP-1137, block-node discoverability)** — `RegisteredNodeCreate` / `RegisteredNodeUpdate` /
   `RegisteredNodeDelete`. The protobufs are vendored (`tooling/protobuf/consensus-node/services/registered_node_*.proto`);
-  the mirror node side is read in [`mirror-node-network.md`](../spec/mirror-node-client/mirror-node-network.md).
+  the mirror node side is read in [`mirror-node-network.md`](../spec/mirror-node-client/mirror-node-network.md). Analysis of the V2 SDKs and a first V3
+  proposal (in the admin client next to the consensus nodes: creating needs a system account as payer):
+  [`registered-nodes-analysis.md`](proposals/registered-nodes-analysis.md).
 - **System / network admin** ([`transactions-freeze.md`](../spec/consensus-node-admin-client/transactions-freeze.md),
   [`transactions-system.md`](../spec/consensus-node-admin-client/transactions-system.md)): a typed `NetworkAdminKey`;
   splitting the `freezeType` / `@@oneOf(fileId, contractId)` payloads into concrete subtypes.
@@ -218,7 +222,7 @@ paid queries can be revisited now (ADR-0002).
 
 | Feature in v2 | State in V3 |
 | --- | --- |
-| `forMainnet` / `forTestnet` / `forName` / `forNetwork` / `forMirrorNetwork` (HIP-1064) / `fromConfig` | abstracted via the `NetworkSetting` registry; a client cannot reach the consensus nodes of its `NetworkSetting` yet (see `CLAUDE.md`) |
+| `forMainnet` / `forTestnet` / `forName` / `forNetwork` / `forMirrorNetwork` (HIP-1064) / `fromConfig` | abstracted via the `NetworkSetting` registry; typed settings `hedera.mainnetSetting()` / `testnetSetting()`; a client holds its `NetworkSetting` ([ADR-0021](adr/0021-client-holds-its-typed-network-setting.md)) |
 | `setMaxQueryPayment`, `setDefaultMaxTransactionFee` as client defaults | missing (only per query / transaction) |
 | `setNetworkUpdatePeriod` (automatic address-book refresh), `setNetworkFromAddressBook(NodeAddressBook)` | missing |
 | `setLogger(Logger)` (pluggable logger) | missing |

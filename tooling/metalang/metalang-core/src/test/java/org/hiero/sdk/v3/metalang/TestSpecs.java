@@ -26,9 +26,15 @@ public final class TestSpecs {
     }
 
     /**
-     * Wraps a schema into a Markdown document with the full canonical skeleton.
+     * Wraps a schema into a Markdown document with the full canonical skeleton, including the generated class diagram
+     * if the schema can be parsed and declares types.
      */
     public static String markdown(final String schema) {
+        final String document = skeleton(schema);
+        return new MetaLang().withClassDiagram("spec.md", document).orElse(document);
+    }
+
+    private static String skeleton(final String schema) {
         return """
                 # Title
 

@@ -41,6 +41,75 @@ A client owns resources (sockets, pools, worker threads) and must be closed. All
 bounds that wait and aborts whatever is left — aborted exchanges fail with the "client closed"
 error. `close` itself never fails and is idempotent.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class HttpMethod {
+        <<enumeration>>
+        GET
+        HEAD
+        POST
+        PUT
+        PATCH
+        DELETE
+        OPTIONS
+        TRACE
+        CONNECT
+    }
+
+    class Cancellation {
+        +isCancelled() bool
+        +onCancel(callback: function~void run()~) CancellationRegistration
+        +none() Cancellation$
+    }
+
+    class CancellationRegistration {
+        +release() void
+    }
+
+    class CancellationSource {
+        +cancellation: Cancellation
+        +cancel() void
+        +create() CancellationSource$
+    }
+
+    class HttpConfiguration {
+        +defaultHeaders: map~string, string~
+        +connectTimeout: duration
+        +defaultRequestTimeout: duration
+    }
+
+    class HttpRequest {
+        +method: HttpMethod
+        +url: string
+        +body: bytes?
+        +timeout: duration?
+        +headers: map~string, string~
+    }
+
+    class HttpResponse {
+        +statusCode: uint16
+        +body: bytes
+        +headers: map~string, string~
+    }
+
+    class HttpClient {
+        <<abstraction>>
+        +configuration: HttpConfiguration
+        +execute(request: HttpRequest, cancellation: Cancellation) HttpResponse
+        +close() void
+        +close(closeTimeout: duration) void
+    }
+
+    CancellationSource --> Cancellation : cancellation
+    HttpRequest --> HttpMethod : method
+    HttpClient --> HttpConfiguration : configuration
+```
+
 ## Design Notes
 
 The SDK has to speak HTTP for everything that is not gRPC — today that is the Mirror Node REST API

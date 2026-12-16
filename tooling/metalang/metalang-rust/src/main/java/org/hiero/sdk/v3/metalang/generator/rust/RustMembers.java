@@ -154,6 +154,9 @@ final class RustMembers {
         final Map<Type.TypeVariable, RustType> methodScope = context.scope(scope, method);
         final List<String> generics = new ArrayList<>();
         for (final TypeParameterDefinition parameter : method.typeParameters()) {
+            if (!isInferable(method, parameter, context)) {
+                continue;
+            }
             final String variable = context.variableName(parameter.name());
             final RustType bound = parameter.bound() == null ? null : context.rustType(parameter.bound(), methodScope);
             generics.add(bound instanceof RustType.Dyn dyn ? variable + ": " + dyn.render(imports)
@@ -205,6 +208,42 @@ final class RustMembers {
             text.append(" where Self: Sized");
         }
         return new Signature(text.toString(), types, result == null ? "" : result, names, asyncFn);
+    }
+
+    /**
+     * Whether a type parameter of a method remains in Rust: it must occur in a parameter or in the result at a place
+     * that is not erased. A parameter that the erasure removed everywhere (the {@code $$Unit} of
+     * {@code createClient(networkSettings: NetworkSetting<$$Unit>)}, whose {@code NetworkSetting} is used with
+     * {@code ANY}) cannot be inferred by Rust and is left out.
+     *
+     * @param method    the method
+     * @param parameter one of its type parameters
+     * @param context   the generation context
+     * @return true if the parameter is declared in Rust
+     */
+    static boolean isInferable(final MethodDefinition method, final TypeParameterDefinition parameter,
+                               final RustContext context) {
+        return occurs(method.returnType(), parameter.variable(), context)
+                || method.parameters().stream().anyMatch(p -> occurs(p.type(), parameter.variable(), context));
+    }
+
+    private static boolean occurs(final Type type, final Type.TypeVariable variable, final RustContext context) {
+        return switch (type) {
+            case Type.TypeVariable candidate -> candidate.equals(variable);
+            case Type.DeclaredType declared -> {
+                for (int i = 0; i < declared.arguments().size(); i++) {
+                    if (!context.isErased(declared.name(), i) && occurs(declared.arguments().get(i), variable, context)) {
+                        yield true;
+                    }
+                }
+                yield false;
+            }
+            case Type.WildcardType wildcard -> wildcard.upperBound() != null
+                    && occurs(wildcard.upperBound(), variable, context);
+            case Type.FunctionType function -> occurs(function.returnType(), variable, context)
+                    || function.parameters().stream().anyMatch(p -> occurs(p.type(), variable, context));
+            default -> false;
+        };
     }
 
     /** The value a method returns, before async and streaming: {@code Option}, {@code Result}; null for none. */

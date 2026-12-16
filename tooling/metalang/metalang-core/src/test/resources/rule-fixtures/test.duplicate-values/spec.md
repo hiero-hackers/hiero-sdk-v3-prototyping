@@ -4,6 +4,18 @@
 
 Text.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Point {
+        +x: int32
+    }
+```
+
 ## API Schema
 
 ```

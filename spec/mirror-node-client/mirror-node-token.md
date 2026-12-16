@@ -8,6 +8,113 @@ tokens associated with an account, and to read token balances. `TokenInfo` inclu
 settings and its custom fees, grouped in `CustomFee` into fixed, fractional and royalty fees. Balances are given in
 the token's smallest unit together with the token's number of decimals.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Balance {
+        +account: AccountId
+        +balance: int64
+        +decimals: int64?
+    }
+
+    class RoyaltyFee {
+        +numeratorAmount: int64
+        +denominatorAmount: int64
+        +fallbackFeeAmount: int64?
+        +collectorAccountId: AccountId?
+        +denominatingTokenId: Address?
+        +allCollectorsAreExempt: bool
+    }
+
+    class FractionalFee {
+        +numeratorAmount: int64
+        +denominatorAmount: int64
+        +collectorAccountId: AccountId?
+        +denominatingTokenId: Address?
+        +allCollectorsAreExempt: bool
+        +maximum: int64?
+        +minimum: int64
+        +netOfTransfers: bool
+    }
+
+    class CustomFee {
+        +fixedFees: list~FixedFee~
+        +fractionalFees: list~FractionalFee~
+        +royaltyFees: list~RoyaltyFee~
+        +createdTimestamp: zonedDateTime?
+    }
+
+    class TokenPauseStatus {
+        <<enumeration>>
+        NOT_APPLICABLE
+        PAUSED
+        UNPAUSED
+    }
+
+    class TokenInfo {
+        +tokenId: Address
+        +type: TokenType
+        +name: string
+        +symbol: string
+        +memo: string?
+        +decimals: int64
+        +metadata: bytes?
+        +createdTimestamp: zonedDateTime
+        +modifiedTimestamp: zonedDateTime
+        +expiryTimestamp: zonedDateTime?
+        +supplyType: TokenSupplyType
+        +initialSupply: int256
+        +totalSupply: int256
+        +maxSupply: int256
+        +treasuryAccountId: AccountId
+        +deleted: bool?
+        +customFees: CustomFee
+        +adminKey: Authority?
+        +autoRenewAccount: AccountId?
+        +autoRenewPeriod: seconds?
+        +feeScheduleKey: Authority?
+        +freezeDefault: bool
+        +freezeKey: Authority?
+        +kycKey: Authority?
+        +metadataKey: Authority?
+        +pauseKey: Authority?
+        +pauseStatus: TokenPauseStatus
+        +supplyKey: Authority?
+        +wipeKey: Authority?
+    }
+
+    class Token {
+        +tokenId: Address?
+        +name: string
+        +symbol: string
+        +type: TokenType
+        +decimals: int64
+        +metadata: bytes?
+        +adminKey: Authority?
+    }
+
+    class TokenRepository {
+        <<abstraction>>
+        +findAll() Page~Token~
+        +findAll(accountId: list~string~, limit: int32?, name: string?, order: Order?, publicKey: string?, tokenId: list~string~, type: list~TokenType~) Page~Token~
+        +findByAccount(accountId: AccountId) Page~Token~
+        +findById(tokenId: Address) TokenInfo?
+        +findById(tokenId: Address, timestamp: list~string~) TokenInfo?
+        +getBalances(tokenId: Address) Page~Balance~
+        +getBalances(tokenId: Address, accountBalance: list~string~, accountId: list~string~, accountPublicKey: string?, limit: int32?, order: Order?, timestamp: list~string~) Page~Balance~
+        +getBalancesForAccount(tokenId: Address, accountId: AccountId) Page~Balance~
+    }
+
+    CustomFee --> FractionalFee : fractionalFees
+    CustomFee --> RoyaltyFee : royaltyFees
+    TokenInfo --> CustomFee : customFees
+    TokenInfo --> TokenPauseStatus : pauseStatus
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

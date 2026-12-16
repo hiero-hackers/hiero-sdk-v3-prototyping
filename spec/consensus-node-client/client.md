@@ -7,6 +7,15 @@ This section defines the client API.
 A `HieroClient` is your entry point to a Hiero network. It represents a connection to one concrete network and an
 operator `Account` — the account that pays for and signs the requests you send. Create a client once with
 `createClient(...)` from a `NetworkSetting` and an operator account, and reuse it for all queries and transactions.
+The client keeps its `NetworkSetting`: its consensus nodes, its mirror nodes and the values of its network. A client
+created from a typed setting knows the unit of the native token of its network, e.g. `HieroClient<HbarUnit>` for a
+Hedera setting.
+
+Every call of `createClient(...)` returns a client of its own, with its own connections to the nodes; two clients are
+never the same because they were created with equal values. Close a client with `close()` when you no longer need it:
+
+`rule:closed-client` `close()` releases the connections and threads of the client. After it, every request sent
+through the client fails with a `client-closed-error`; `close()` of a closed client has no effect.
 
 Everything you send to the network — queries as well as packed transactions — is a `Submittable`. Call
 `submit(client)` to hand it to the network and receive its typed result asynchronously.
@@ -167,6 +176,157 @@ The signer for a key held in memory, `TransactionSigner.of(privateKey)`, follows
 - `rule:private-key-signer` Its `publicKey` is `privateKey.createPublicKey()`, and it signs with
   `privateKey.sign(body.bytes)`. Two signers created from equal private keys are equal.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Account {
+        +accountId: AccountId
+        +signer: TransactionSigner
+        +of(accountId: AccountId, privateKey: PrivateKey) Account$
+    }
+
+    class NodeBody {
+        +node: AccountId
+        +bytes: bytes
+    }
+
+    class NodeSignature {
+        +node: AccountId
+        +publicKey: PublicKey
+        +signature: bytes
+    }
+
+    class TransactionSigner {
+        <<abstraction>>
+        +publicKey: PublicKey
+        +signTransaction(body: NodeBody) NodeSignature
+        +of(privateKey: PrivateKey) TransactionSigner$
+    }
+
+    class Submittable~Result~ {
+        <<abstraction>>
+        +retryPolicy: RetryPolicy?
+        +attemptTimeout: duration?
+        +submit(client: HieroClient~ANY~) Result
+    }
+
+    class AttemptOutcome {
+        <<enumeration>>
+        SUCCESS
+        NODE_UNAVAILABLE
+        NODE_TIMEOUT
+        NODE_BUSY
+        WRONG_NODE
+        PENDING
+        REJECTED
+    }
+
+    class AttemptResult {
+        <<sealed>>
+    }
+
+    class NodeAnswer {
+        +status: TransactionStatus
+    }
+
+    class TransportFailureKind {
+        <<enumeration>>
+        CONNECTION
+        TIMEOUT
+        OVERLOADED
+        INTERRUPTED
+        PROTOCOL
+    }
+
+    class TransportFailure {
+        +kind: TransportFailureKind
+        +message: string
+    }
+
+    class Attempt {
+        +number: int32
+        +node: ConsensusNode
+        +result: AttemptResult
+        +outcome: AttemptOutcome
+        +duration: duration
+    }
+
+    class RetryDecision {
+        <<sealed>>
+    }
+
+    class RetryOnSameNode {
+        +delay: duration
+    }
+
+    class RetryOnOtherNode {
+        +delay: duration
+    }
+
+    class GiveUp
+
+    class RetryContext {
+        +request: Submittable~ANY~
+        +attempts: list~Attempt~
+        +elapsed: duration
+    }
+
+    class RetryPolicy {
+        <<abstraction>>
+        +decide(context: RetryContext) RetryDecision
+    }
+
+    class NodeSelector {
+        <<abstraction>>
+        +select(candidates: list~ConsensusNode~, attempts: list~Attempt~) ConsensusNode
+        +attemptCompleted(attempt: Attempt) void
+    }
+
+    class AttemptListener {
+        <<abstraction>>
+        +attemptCompleted(request: Submittable~ANY~, attempt: Attempt) void
+    }
+
+    class ExecutionSettings {
+        +retryPolicy: RetryPolicy
+        +nodeSelector: NodeSelector
+        +attemptTimeout: duration
+        +listeners: list~AttemptListener~
+        +createDefault() ExecutionSettings$
+        +createDefault(maxAttempts: int32, attemptTimeout: duration) ExecutionSettings$
+    }
+
+    class HieroClient~Unit~ {
+        <<abstraction>>
+        +operatorAccount: Account
+        +networkSetting: NetworkSetting~Unit~
+        +executionSettings: ExecutionSettings
+        +close() void
+    }
+
+    AttemptResult <|-- NodeAnswer
+    AttemptResult <|-- TransportFailure
+    RetryDecision <|-- RetryOnSameNode
+    RetryDecision <|-- RetryOnOtherNode
+    RetryDecision <|-- GiveUp
+    Account --> TransactionSigner : signer
+    Submittable --> RetryPolicy : retryPolicy
+    TransportFailure --> TransportFailureKind : kind
+    Attempt --> AttemptResult : result
+    Attempt --> AttemptOutcome : outcome
+    RetryContext --> Submittable : request
+    RetryContext --> Attempt : attempts
+    ExecutionSettings --> RetryPolicy : retryPolicy
+    ExecutionSettings --> NodeSelector : nodeSelector
+    ExecutionSettings --> AttemptListener : listeners
+    HieroClient --> Account : operatorAccount
+    HieroClient --> ExecutionSettings : executionSettings
+```
+
 ## Design Notes
 
 - **Classification and decision are separate.** The SDK classifies every attempt into an `AttemptOutcome`, and that
@@ -210,7 +370,7 @@ The signer for a key held in memory, `TransactionSigner.of(privateKey)`, follows
 
 ```
 namespace consensusnode.client
-requires {AccountId, ConsensusNode, Network} from ledger
+requires {AccountId, ConsensusNode} from ledger
 requires {NetworkSetting} from ledger.config
 requires {PrivateKey, PublicKey} from keys
 requires {NativeTokenUnit} from nativeToken
@@ -268,9 +428,11 @@ abstraction Submittable<$$Result> {
 
     // Sends this request to the network and returns the typed result asynchronously. Node selection, retries
     // and operation-specific protocol details (for example cost discovery and payment for a `PaidQuery`) are
-    // handled transparently. Fails with `attempts-exhausted-error` when the retry policy gives up, and with
-    // `unknown-status-error` when a node answers with a status code that the SDK cannot name.
-    @@async @@throws(attempts-exhausted-error, unknown-status-error) $$Result submit(client: HieroClient<ANY>)
+    // handled transparently. Fails with `attempts-exhausted-error` when the retry policy gives up, with
+    // `unknown-status-error` when a node answers with a status code that the SDK cannot name, and with
+    // `client-closed-error` when the client is closed.
+    @@async @@throws(attempts-exhausted-error, unknown-status-error, client-closed-error)
+    $$Result submit(client: HieroClient<ANY>)
 }
 
 // How the SDK classifies the outcome of one attempt. The classification is the same in every SDK.
@@ -396,13 +558,16 @@ ExecutionSettings {
     @@static ExecutionSettings createDefault(@@min(1) maxAttempts: int32, @@min(1) attemptTimeout: duration)
 }
 
-// A connection to one network with one operator account; the entry point for all queries and transactions.
-HieroClient<$$Unit extends NativeTokenUnit> {
+// A connection to one network with one operator account; the entry point for all queries and transactions. Every
+// createClient call returns a client of its own.
+abstraction HieroClient<$$Unit extends NativeTokenUnit> {
     @@immutable operatorAccount: Account // the account that pays for and signs requests
-    @@immutable network: Network<$$Unit> // the network to connect to
+    @@immutable networkSetting: NetworkSetting<$$Unit> // the network to connect to: its nodes and the values of the network
     @@immutable executionSettings: ExecutionSettings // how requests are executed; by default `ExecutionSettings.createDefault()`
 
-    // TO_BE_DEFINED_IN_FUTURE_VERSIONS
+    // Releases the connections and threads of the client; afterwards every request through it fails with
+    // client-closed-error. Closing a closed client has no effect.
+    void close()
 }
 
 // factory methods of `HieroClient` that should be added to the namespace in the best language dependent way
@@ -411,12 +576,13 @@ HieroClient<$$Unit extends NativeTokenUnit> {
 // createClient loads the registered status and request type supports first and fails if two of them name the same
 // code.
 @@throws(status-conflict-error, request-type-conflict-error)
-@@static HieroClient<ANY> createClient(networkSettings: NetworkSetting, operatorAccount: Account)
+@@static HieroClient<$$Unit> createClient<$$Unit extends NativeTokenUnit>(networkSettings: NetworkSetting<$$Unit>,
+        operatorAccount: Account)
 // Creates a client for the given network that uses the operator account to pay for and sign requests and the given
 // settings to execute requests.
 @@throws(status-conflict-error, request-type-conflict-error)
-@@static HieroClient<ANY> createClient(networkSettings: NetworkSetting, operatorAccount: Account,
-        executionSettings: ExecutionSettings)
+@@static HieroClient<$$Unit> createClient<$$Unit extends NativeTokenUnit>(networkSettings: NetworkSetting<$$Unit>,
+        operatorAccount: Account, executionSettings: ExecutionSettings)
 ```
 
 ## Default Instances for Testing
@@ -506,7 +672,8 @@ test "a client is bound to the network of its network setting" {
     let client = createClient(networkSettings: setting, operatorAccount: DEFAULT)
 
     // then
-    assertEquals(expected: setting.network, actual: client.network)
+    assertEquals(expected: setting, actual: client.networkSetting)
+    assertEquals(expected: setting.network, actual: client.networkSetting.network)
 }
 
 // Source: this spec (`Account.of` signs with the given private key); the Java and JavaScript SDKs
@@ -800,20 +967,6 @@ is asked to sign. It stands in for a KMS or HSM, which the Solo platform does no
 
 
 ## Questions & Comments
-
-- **A `HieroClient` cannot reach its network.** `HieroClient` is immutable and holds operator, `Network`
-  and `TransactionSigner`; `Network` carries the ledger id, a name and the native token unit, but no
-  `ConsensusNode`. The nodes are only in the `NetworkSetting` that `createClient(...)` receives, and that
-  object is not reachable from the client afterwards. An implementation therefore has nowhere to take the
-  target node from when a transaction is signed or submitted, and nowhere to keep a connection to it.
-
-  Found while implementing `createAccount` against the TCK; the spike works around it with a
-  process-wide registry keyed by the client instance, which is a workaround, not a design. Options:
-  carry the nodes (or the whole `NetworkSetting`) in `HieroClient`, or make `HieroClient` an abstraction
-  whose implementation holds the connection state.
-
-- **`ClientFactory.createClient` returns `HieroClient<?>`**, so the caller loses the native-token unit
-  and every later use needs a wildcard. Should the factory be generic in the unit of the `NetworkSetting`?
 
 - **Which error does `submit` raise for a rejected request?** `attempts-exhausted-error` is raised whenever the retry
   policy gives up, also after a `REJECTED` attempt (e.g. `INSUFFICIENT_PAYER_BALANCE`) that no policy would repeat.

@@ -40,6 +40,99 @@ Updating a token's custom-fee schedule (gated by `feeScheduleAuthority`) is not 
 | `TokenPause` / `TokenUnpause` | the *payer*; **and** the token's `pauseAuthority`. |
 | `TokenUpdateNfts` | the *payer*; **and** the token's `metadataAuthority`. |
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TokenWipeTransaction~Self~ {
+        <<sealed>>
+        +tokenId: Address
+        +accountId: AccountId
+    }
+
+    class TokenWipeFungibleTransaction {
+        +amount: int64
+    }
+
+    class TokenWipeNftTransaction {
+        +serials: list~int64~
+    }
+
+    class TokenWipeReceipt {
+        +totalSupply: int64
+    }
+
+    class TokenFreezeTransaction {
+        +tokenId: Address
+        +accountId: AccountId
+    }
+
+    class TokenFreezeReceipt
+
+    class TokenUnfreezeTransaction {
+        +tokenId: Address
+        +accountId: AccountId
+    }
+
+    class TokenUnfreezeReceipt
+
+    class TokenGrantKycTransaction {
+        +tokenId: Address
+        +accountId: AccountId
+    }
+
+    class TokenGrantKycReceipt
+
+    class TokenRevokeKycTransaction {
+        +tokenId: Address
+        +accountId: AccountId
+    }
+
+    class TokenRevokeKycReceipt
+
+    class TokenPauseTransaction {
+        +tokenId: Address
+    }
+
+    class TokenPauseReceipt
+
+    class TokenUnpauseTransaction {
+        +tokenId: Address
+    }
+
+    class TokenUnpauseReceipt
+
+    class TokenUpdateNftsTransaction {
+        +tokenId: Address
+        +serials: list~int64~
+        +metadata: bytes?
+    }
+
+    class TokenUpdateNftsReceipt
+
+    Transaction <|-- TokenWipeTransaction
+    TokenWipeTransaction <|-- TokenWipeFungibleTransaction
+    TokenWipeTransaction <|-- TokenWipeNftTransaction
+    Receipt <|-- TokenWipeReceipt
+    Transaction <|-- TokenFreezeTransaction
+    Receipt <|-- TokenFreezeReceipt
+    Transaction <|-- TokenUnfreezeTransaction
+    Receipt <|-- TokenUnfreezeReceipt
+    Transaction <|-- TokenGrantKycTransaction
+    Receipt <|-- TokenGrantKycReceipt
+    Transaction <|-- TokenRevokeKycTransaction
+    Receipt <|-- TokenRevokeKycReceipt
+    Transaction <|-- TokenPauseTransaction
+    Receipt <|-- TokenPauseReceipt
+    Transaction <|-- TokenUnpauseTransaction
+    Receipt <|-- TokenUnpauseReceipt
+    Transaction <|-- TokenUpdateNftsTransaction
+    Receipt <|-- TokenUpdateNftsReceipt
+```
+
 ## Design Notes
 
 - `TokenFeeScheduleUpdate` belongs to this group conceptually (gated by `feeScheduleAuthority`) but

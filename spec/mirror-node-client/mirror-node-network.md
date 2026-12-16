@@ -8,6 +8,187 @@ the HBAR supply (`supplies`), the address book of consensus nodes (`nodes`) and 
 network, such as block nodes (`registeredNodes`). `estimateFees` estimates the fee of a candidate transaction before
 it is submitted (HIP-1313).
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ExchangeRate {
+        +centEquivalent: int32
+        +hbarEquivalent: int32
+        +expirationTime: zonedDateTime
+    }
+
+    class ExchangeRates {
+        +currentRate: ExchangeRate
+        +nextRate: ExchangeRate
+        +timestamp: zonedDateTime?
+    }
+
+    class NetworkFee {
+        +gas: int64
+        +transactionType: string
+    }
+
+    class NetworkFees {
+        +fees: list~NetworkFee~
+        +timestamp: zonedDateTime?
+    }
+
+    class NetworkStake {
+        +maxStakeRewarded: int64
+        +maxStakingRewardRatePerHbar: int64
+        +maxTotalReward: int64
+        +nodeRewardFeeFraction: double
+        +reservedStakingRewards: int64
+        +rewardBalanceThreshold: int64
+        +stakeTotal: int64
+        +stakingPeriod: TimestampRange
+        +stakingPeriodDuration: seconds
+        +stakingPeriodsStored: int64
+        +stakingRewardFeeFraction: double
+        +stakingRewardRate: int64
+        +stakingStartThreshold: int64
+        +unreservedStakingRewardBalance: int64
+    }
+
+    class NetworkSupplies {
+        +releasedSupply: int256
+        +totalSupply: int256
+        +timestamp: zonedDateTime?
+    }
+
+    class ServiceEndpoint {
+        +ipAddressV4: string?
+        +port: int32
+        +domainName: string?
+    }
+
+    class NetworkNode {
+        +nodeId: int64
+        +accountId: AccountId
+        +adminKey: Authority?
+        +associatedRegisteredNodes: list~int64~
+        +declineReward: bool?
+        +description: string?
+        +fileId: Address?
+        +grpcProxyEndpoint: ServiceEndpoint?
+        +maxStake: int64?
+        +memo: string?
+        +minStake: int64?
+        +nodeCertHash: string?
+        +publicKey: string?
+        +rewardRateStart: int64?
+        +serviceEndpoints: list~ServiceEndpoint~
+        +stake: int64?
+        +stakeNotRewarded: int64?
+        +stakeRewarded: int64?
+        +stakingPeriod: TimestampRange?
+        +timestamp: TimestampRange
+    }
+
+    class RegisteredNodeType {
+        <<enumeration>>
+        BLOCK_NODE
+        GENERAL_SERVICE
+        MIRROR_NODE
+        RPC_RELAY
+    }
+
+    class RegisteredBlockNodeApi {
+        <<enumeration>>
+        OTHER
+        STATUS
+        PUBLISH
+        SUBSCRIBE_STREAM
+        STATE_PROOF
+        UNRECOGNIZED
+    }
+
+    class RegisteredServiceEndpoint {
+        +blockNodeApis: list~RegisteredBlockNodeApi~
+        +domainName: string?
+        +generalServiceDescription: string?
+        +ipAddress: string?
+        +port: int32
+        +requiresTls: bool
+        +type: RegisteredNodeType
+    }
+
+    class RegisteredNode {
+        +registeredNodeId: int64
+        +adminKey: Authority?
+        +createdTimestamp: zonedDateTime?
+        +description: string?
+        +serviceEndpoints: list~RegisteredServiceEndpoint~
+        +timestamp: TimestampRange
+    }
+
+    class FeeEstimateMode {
+        <<enumeration>>
+        INTRINSIC
+        STATE
+    }
+
+    class FeeExtra {
+        +charged: int64
+        +count: int64
+        +feePerUnit: int64
+        +included: int64
+        +name: string
+        +subtotal: int64
+    }
+
+    class FeeEstimateComponent {
+        +base: int64
+        +extras: list~FeeExtra~
+    }
+
+    class FeeEstimateNetwork {
+        +multiplier: int32
+        +subtotal: int64
+    }
+
+    class FeeEstimate {
+        +highVolumeMultiplier: int64
+        +network: FeeEstimateNetwork
+        +node: FeeEstimateComponent
+        +service: FeeEstimateComponent
+        +total: int64
+    }
+
+    class NetworkRepository {
+        +exchangeRates() ExchangeRates?
+        +exchangeRates(timestamp: list~string~) ExchangeRates?
+        +fees() NetworkFees
+        +fees(order: Order?, timestamp: list~string~) NetworkFees
+        +stake() NetworkStake?
+        +supplies() NetworkSupplies?
+        +supplies(timestamp: list~string~) NetworkSupplies?
+        +nodes() Page~NetworkNode~
+        +nodes(fileId: list~string~, limit: int32?, nodeId: list~string~, order: Order?) Page~NetworkNode~
+        +registeredNodes() Page~RegisteredNode~
+        +registeredNodes(limit: int32?, order: Order?, registeredNodeId: list~string~, type: RegisteredNodeType?) Page~RegisteredNode~
+        +estimateFees(transaction: bytes) FeeEstimate
+        +estimateFees(transaction: bytes, mode: FeeEstimateMode?, highVolumeThrottle: int32?) FeeEstimate
+    }
+
+    ExchangeRates --> ExchangeRate : currentRate
+    ExchangeRates --> ExchangeRate : nextRate
+    NetworkFees --> NetworkFee : fees
+    NetworkNode --> ServiceEndpoint : grpcProxyEndpoint
+    NetworkNode --> ServiceEndpoint : serviceEndpoints
+    RegisteredServiceEndpoint --> RegisteredBlockNodeApi : blockNodeApis
+    RegisteredServiceEndpoint --> RegisteredNodeType : type
+    RegisteredNode --> RegisteredServiceEndpoint : serviceEndpoints
+    FeeEstimateComponent --> FeeExtra : extras
+    FeeEstimate --> FeeEstimateNetwork : network
+    FeeEstimate --> FeeEstimateComponent : node
+    FeeEstimate --> FeeEstimateComponent : service
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

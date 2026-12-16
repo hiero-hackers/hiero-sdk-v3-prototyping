@@ -120,6 +120,10 @@ two exceptions:
 - A parameter that the specs use with `ANY` (`HieroClient<ANY>`, `NativeToken<ANY, ANY>`) is **erased**: Rust has no
   wildcards, so the parameter is replaced by its bound as trait object (`Arc<dyn NativeTokenUnit>`), or by
   `Arc<dyn Any + Send + Sync>` without bound, and the type has one parameter less (`HieroClient`, `dyn NativeToken`).
+- A type parameter of a method or function that the erasure removes from every parameter and from the result is left
+  out, because Rust could not infer it: `createClient<$$Unit>(networkSettings: NetworkSetting<$$Unit>, …)` is
+  `create_client(network_settings: NetworkSetting, …)`, since `NetworkSetting` is used with `ANY`. A parameter that
+  still occurs (`typed<$$R>(…): $$R`) stays.
 
 Concrete types keep their concrete types in their inherent methods (`Hbar::unit() -> HbarUnit`,
 `AccountCreateTransaction::sign_with_operator_and_submit -> Response<AccountCreateReceipt>`); the trait

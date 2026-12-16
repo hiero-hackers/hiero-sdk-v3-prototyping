@@ -8,6 +8,58 @@ an NFT, and to look up the `NftMetadata` (name, symbol and treasury account) of 
 identified by the token id of its type plus its serial number and carries its owner, its spenders and its metadata
 bytes. A burned NFT has no owner.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class NftMetadata {
+        +tokenId: Address
+        +name: string
+        +symbol: string
+        +treasuryAccountId: AccountId
+    }
+
+    class Nft {
+        +tokenId: Address
+        +serialNumber: int64
+        +accountId: AccountId?
+        +metadata: bytes?
+        +createdTimestamp: zonedDateTime?
+        +modifiedTimestamp: zonedDateTime?
+        +delegatingSpender: AccountId?
+        +spender: AccountId?
+        +deleted: bool
+    }
+
+    class NftTransactionTransfer {
+        +consensusTimestamp: zonedDateTime
+        +isApproval: bool
+        +nonce: int32
+        +receiverAccountId: AccountId?
+        +senderAccountId: AccountId?
+        +transactionId: TransactionId
+        +type: TransactionType
+    }
+
+    class NftRepository {
+        <<abstraction>>
+        +findByOwner(ownerId: AccountId) Page~Nft~
+        +findByOwner(ownerId: AccountId, limit: int32?, order: Order?, serialNumber: list~string~, spenderId: list~string~, tokenId: list~string~) Page~Nft~
+        +findByType(tokenId: Address) Page~Nft~
+        +findByType(tokenId: Address, accountId: list~string~, limit: int32?, order: Order?, serialNumber: list~string~) Page~Nft~
+        +findByTypeAndSerial(tokenId: Address, serialNumber: int64) Nft?
+        +findByOwnerAndType(ownerId: AccountId, tokenId: Address) Page~Nft~
+        +findTransactionHistory(tokenId: Address, serialNumber: int64) Page~NftTransactionTransfer~
+        +findTransactionHistory(tokenId: Address, serialNumber: int64, limit: int32?, order: Order?, timestamp: list~string~) Page~NftTransactionTransfer~
+        +findAllTypes() Page~NftMetadata~
+        +findTypesByOwner(ownerId: AccountId) Page~NftMetadata~
+        +getNftMetadata(tokenId: Address) NftMetadata?
+    }
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

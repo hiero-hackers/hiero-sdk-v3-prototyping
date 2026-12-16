@@ -39,6 +39,69 @@ files, so call data larger than one transaction is written in several.
 transaction use `SmartContractServiceConfig.defaultGas` (by default 5,000,000). Set it with
 `createService(session, config)` if your contracts need more or less.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ContractCallResult {
+        +values: list~AbiValue~
+    }
+
+    class ContractExecuteResult {
+        +values: list~AbiValue~
+        +gasUsed: uint64
+    }
+
+    class Contract {
+        +contractId: ContractId
+    }
+
+    class ContractCreateParams {
+        +constructorArguments: list~AbiValue~
+        +gas: int64?
+        +initialBalance: NativeToken~ANY, ANY~?
+        +adminAuthority: Authority?
+        +contractMemo: string?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +maxAutomaticTokenAssociations: int32?
+    }
+
+    class ContractUpdateParams {
+        +adminAuthority: Authority?
+        +contractMemo: string?
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +maxAutomaticTokenAssociations: int32?
+    }
+
+    class SmartContractService {
+        +createContract(fileId: Address, constructorArguments: AbiValue...) Contract
+        +createContract(contents: bytes, constructorArguments: AbiValue...) Contract
+        +createContract(fileId: Address, params: ContractCreateParams) Contract
+        +createContract(contents: bytes, params: ContractCreateParams) Contract
+        +executeFunction(contractId: ContractId, function: AbiFunction, arguments: AbiValue...) ContractExecuteResult
+        +callFunction(contractId: ContractId, function: AbiFunction, arguments: AbiValue...) ContractCallResult
+        +estimateGas(contractId: ContractId, function: AbiFunction, arguments: AbiValue...) int64
+        +updateContract(contractId: ContractId, params: ContractUpdateParams) void
+        +deleteContract(contractId: ContractId) void
+        +deleteContract(contractId: ContractId, transferAccountId: AccountId) void
+        +executeEthereumTransaction(ethereumData: bytes) ContractId?
+        +executeEthereumTransaction(ethereumData: bytes, maxGasAllowance: NativeToken~ANY, ANY~) ContractId?
+        +findById(contractId: ContractId) Contract?
+        +findAll() Page~Contract~
+    }
+
+    class SmartContractServiceConfig {
+        +defaultGas: int64
+        +maxEthereumDataBytes: int32
+    }
+```
+
 ## Design Notes
 
 - **The ABI model is the one of `evm`.** Arguments, results and the description of a function are the types of
@@ -56,8 +119,10 @@ transaction use `SmartContractServiceConfig.defaultGas` (by default 5,000,000). 
   of 5,000,000 is the `DEFAULT_GAS` of Hiero Enterprise Java (`ProtocolLayerClientImpl`), which uses it for contract
   creations and calls alike.
 - **Ethereum transactions come signed.** The service does not build or sign Ethereum transactions; an Ethereum wallet
-  or library does. Moving large call data into a file is the part the V2 SDKs offer as `EthereumFlow`; its limit of
-  5120 bytes (`MAX_ETHEREUM_DATA_SIZE` of the V2 Java SDK) is the default of `maxEthereumDataBytes`.
+  or library does. Moving large call data into a file is the part the V2 SDKs offer as `EthereumFlow`. Since jumbo
+  Ethereum transactions (HIP-1086) the network accepts an Ethereum transaction far above the normal size limit, so the
+  file is needed only above about 128 KB: the default of `maxEthereumDataBytes` is the 128,000 bytes of the V2 Java, JS
+  and Go SDKs (`MAX_ETHEREUM_DATA_SIZE`; the Rust, C++ and Swift SDKs still use 5120).
 - **No `@@oneOf` in the parameters.** Where the bytecode comes from is chosen by the overload of `createContract`, not
   by two exclusive fields of `ContractCreateParams`.
 
@@ -182,7 +247,7 @@ SmartContractServiceConfig {
 
     // The largest Ethereum transaction that executeEthereumTransaction submits as it is; the call data of a larger
     // one is stored in a file.
-    @@immutable @@default(5120) @@min(1) maxEthereumDataBytes: int32
+    @@immutable @@default(128_000) @@min(1) maxEthereumDataBytes: int32
 }
 
 // Creates the service for the given session, with the default settings. With a framework integration the service is
@@ -328,15 +393,16 @@ test "a default gas below 1 is rejected" {
     SmartContractServiceConfig{defaultGas: 0}
 }
 
-// Source: this spec (`rule:large-ethereum-data`); the V2 Java SDK (EthereumFlow.MAX_ETHEREUM_DATA_SIZE = 5120).
-@@testId("the-contract-service-submits-ethereum-transactions-up-to-5120-bytes-as-they-are-by-default")
+// Source: this spec (`rule:large-ethereum-data`); the V2 Java SDK (EthereumFlow.MAX_ETHEREUM_DATA_SIZE = 128_000 since
+// the jumbo transactions of HIP-1086), the same in the JS and Go SDKs.
+@@testId("the-contract-service-submits-ethereum-transactions-up-to-128000-bytes-as-they-are-by-default")
 @@rule("large-ethereum-data")
-test "the contract service submits Ethereum transactions up to 5120 bytes as they are by default" {
+test "the contract service submits Ethereum transactions up to 128,000 bytes as they are by default" {
     // when
     let config = SmartContractServiceConfig{}
 
     // then
-    assertEquals(expected: 5120, actual: config.maxEthereumDataBytes)
+    assertEquals(expected: 128_000, actual: config.maxEthereumDataBytes)
     assertEquals(expected: 1, actual: SmartContractServiceConfig{maxEthereumDataBytes: 1}.maxEthereumDataBytes)
 }
 

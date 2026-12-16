@@ -35,6 +35,35 @@ creating a schedule. It is never packed or signed. To read the *outcome* of an e
 `signers` lists the individual public keys whose signatures have already been credited to the scheduled
 transaction. `adminKey`, in contrast, is an `Authority`: the requirement that must be met to delete the schedule.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ScheduleInfo {
+        +scheduleId: Address
+        +creatorAccountId: AccountId
+        +payerAccountId: AccountId
+        +scheduledTransaction: Transaction~ANY, ANY~
+        +scheduledTransactionId: TransactionId
+        +signers: list~PublicKey~
+        +adminKey: Authority?
+        +scheduleMemo: string
+        +expirationTime: zonedDateTime
+        +waitForExpiry: bool
+        +executionTime: zonedDateTime?
+        +deletionTime: zonedDateTime?
+    }
+
+    class ScheduleInfoQuery {
+        +scheduleId: Address
+    }
+
+    PaidQuery <|-- ScheduleInfoQuery
+```
+
 ## Design Notes
 
 This namespace is the read-side counterpart to the schedule transactions in

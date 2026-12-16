@@ -4,6 +4,25 @@
 
 Text.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Signer {
+        <<abstraction>>
+        +sign(data: bytes) bytes
+    }
+
+    class Client {
+        +signer: Signer
+    }
+
+    Client --> Signer : signer
+```
+
 ## API Schema
 
 ```

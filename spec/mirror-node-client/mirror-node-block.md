@@ -10,6 +10,35 @@ A `Block` describes one block of the network: its number, its hash and the hash 
 transactions it contains, the consensus time range it covers, and its EVM-related data (the gas used and the logs
 bloom filter).
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Block {
+        +count: int64
+        +gasUsed: int64?
+        +hapiVersion: string?
+        +hash: bytes
+        +logsBloom: bytes?
+        +name: string
+        +number: int64
+        +previousHash: bytes
+        +size: int64?
+        +timestamp: TimestampRange
+    }
+
+    class BlockRepository {
+        <<abstraction>>
+        +findByNumber(number: int64) Block?
+        +findByHash(hash: bytes) Block?
+        +findAll() Page~Block~
+        +findAll(blockNumber: list~string~, limit: int32?, order: Order?, timestamp: list~string~) Page~Block~
+    }
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

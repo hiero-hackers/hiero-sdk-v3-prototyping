@@ -41,6 +41,84 @@ Every SDK talks to a block node in the same way:
 - `rule:block-stream-close` Closing a subscription cancels it at the block node; the blocks that have not been taken
   are dropped. A subscription can be iterated only once.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class BlockItemKind {
+        <<abstraction>>
+        +code: int32
+    }
+
+    class BasicBlockItemKind {
+        <<enumeration>>
+        BLOCK_HEADER
+        EVENT_HEADER
+        ROUND_HEADER
+        SIGNED_TRANSACTION
+        TRANSACTION_RESULT
+        TRANSACTION_OUTPUT
+        STATE_CHANGES
+        FILTERED_SINGLE_ITEM
+        BLOCK_PROOF
+        RECORD_FILE
+        TRACE_DATA
+        BLOCK_FOOTER
+        ... 1 more
+    }
+
+    class BlockItem {
+        +kind: BlockItemKind
+        +content: bytes
+    }
+
+    class BlockHashAlgorithm {
+        <<enumeration>>
+        SHA2_384
+    }
+
+    class BlockHeader {
+        +number: uint64
+        +timestamp: zonedDateTime
+        +hapiProtoVersion: SemanticVersion
+        +softwareVersion: SemanticVersion
+        +hashAlgorithm: BlockHashAlgorithm
+    }
+
+    class BlockFooter {
+        +previousBlockRootHash: bytes
+        +rootHashOfAllBlockHashesTree: bytes
+        +startOfBlockStateRootHash: bytes
+    }
+
+    class Block {
+        +header: BlockHeader
+        +footer: BlockFooter
+        +items: list~BlockItem~
+    }
+
+    class BlockNodeClient {
+        <<abstraction>>
+        +blockNode: BlockNode
+        +status() BlockNodeStatus
+        +statusDetail() BlockNodeStatusDetail
+        +findByNumber(number: uint64) Block?
+        +findLatest() Block?
+        +subscribe(startBlockNumber: uint64, endBlockNumber: uint64?) Block
+        +close() void
+    }
+
+    BlockItemKind <|-- BasicBlockItemKind
+    BlockItem --> BlockItemKind : kind
+    BlockHeader --> BlockHashAlgorithm : hashAlgorithm
+    Block --> BlockHeader : header
+    Block --> BlockFooter : footer
+    Block --> BlockItem : items
+```
+
 ## Design Notes
 
 - **A client with methods, not query objects.** The queries of the consensus node are objects (`FreeQuery`,
@@ -176,6 +254,10 @@ abstraction BlockNodeClient {
     // with a block-node-error if the block node does not serve the range.
     @@streaming @@throws(block-node-error)
     Block subscribe(startBlockNumber: uint64, @@nullable endBlockNumber: uint64)
+
+    // Releases the gRPC channel of the client; afterwards every request through it fails with client-closed-error.
+    // Closing a closed client has no effect.
+    void close()
 }
 
 // Creates a client for the given block node. Creating the client sends no request.
@@ -320,8 +402,6 @@ test "a block without items is rejected" {
 - **A registered block node cannot be turned into a `BlockNode`.** The mirror node lists the block nodes of a network
   (`NetworkRepository.registeredNodes()`); a `BlockNode` has to be built from such an endpoint by hand. A factory would
   make this namespace depend on the mirror node client.
-- **The client is never closed.** A `BlockNodeClient` holds a gRPC channel but has no `close()` — the same open
-  question as for the mirror node client (see `mirror-node.md`).
 - **`NOT_FOUND` and `NOT_AVAILABLE` are both `null`.** The protocol distinguishes a block that is outside the range of
   the block node (`NOT_AVAILABLE`) from one that should be there but is missing (`NOT_FOUND`, retry or ask another
   block node). `findByNumber` returns `null` for both; should `NOT_FOUND` be an error instead?

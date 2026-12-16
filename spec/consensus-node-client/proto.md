@@ -13,6 +13,30 @@ format itself.
 Each type here is the protobuf message of the same name, as the protobuf compiler of the language produces it. An
 SDK does not define these types; it reuses the generated ones.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TransactionBody {
+        <<abstraction>>
+    }
+
+    class TransactionResponse {
+        <<abstraction>>
+    }
+
+    class TransactionReceipt {
+        <<abstraction>>
+    }
+
+    class TransactionRecord {
+        <<abstraction>>
+    }
+```
+
 ## Design Notes
 
 The protobuf messages are generated in every SDK from the vendored definitions in `tooling/protobuf` with

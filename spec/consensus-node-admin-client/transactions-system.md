@@ -34,6 +34,34 @@ already past its `expirationTime` the un-delete fails with `INVALID_FILE_ID`.
 The privileged keys are configured by the council out-of-band. Provide them through a `TransactionSigner` (or sign
 the packed transaction externally, for example with an HSM) exactly like any other externally held key.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class SystemDeleteTransaction {
+        +fileId: Address?
+        +contractId: ContractId?
+        +expirationTime: zonedDateTime?
+    }
+
+    class SystemDeleteReceipt
+
+    class SystemUndeleteTransaction {
+        +fileId: Address?
+        +contractId: ContractId?
+    }
+
+    class SystemUndeleteReceipt
+
+    Transaction <|-- SystemDeleteTransaction
+    Receipt <|-- SystemDeleteReceipt
+    Transaction <|-- SystemUndeleteTransaction
+    Receipt <|-- SystemUndeleteReceipt
+```
+
 ## Design Notes
 
 The two flavours are distinguished by `@@oneOf(fileId, contractId)`. See

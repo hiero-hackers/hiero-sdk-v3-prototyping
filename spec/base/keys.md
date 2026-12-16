@@ -79,6 +79,94 @@ MCowBQYDK2VwAyEAaQ+129eoq3COIxoa2o3sVtV3RHGexO9uuxgO9eiuay0=
 -----END PUBLIC KEY-----
 ```
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class KeyType {
+        <<enumeration>>
+        PUBLIC
+        PRIVATE
+    }
+
+    class KeyAlgorithm {
+        <<enumeration>>
+        ED25519
+        ECDSA
+    }
+
+    class Key {
+        <<abstraction>>
+        +bytes: bytes
+        +algorithm: KeyAlgorithm
+        +type: KeyType
+        +toRawBytes() bytes
+        +toBytes(container: KeyFormat) bytes
+        +toString(container: KeyFormat) string
+    }
+
+    class KeyPair {
+        +publicKey: PublicKey
+        +privateKey: PrivateKey
+    }
+
+    class PublicKey {
+        +verify(message: bytes, signature: bytes) bool
+    }
+
+    class PrivateKey {
+        +sign(message: bytes) bytes
+        +createPublicKey() PublicKey
+    }
+
+    class RawFormat {
+        <<enumeration>>
+        STRING
+        BYTES
+    }
+
+    class KeyEncoding {
+        <<enumeration>>
+        DER
+        PEM
+        +decode(keyType: KeyType, value: string) bytes
+    }
+
+    class KeyContainer {
+        <<enumeration>>
+        PKCS8
+        SPKI
+        +supportsType(type: KeyType) bool
+    }
+
+    class ByteImportEncoding {
+        <<enumeration>>
+        HEX
+        BASE64
+        +decode(value: string) bytes
+    }
+
+    class KeyFormat {
+        <<enumeration>>
+        PKCS8_WITH_DER
+        SPKI_WITH_DER
+        PKCS8_WITH_PEM
+        SPKI_WITH_PEM
+        +supportsType(type: KeyType) bool
+        +decode(keyType: KeyType, value: string) bytes
+    }
+
+    Key <|-- PublicKey
+    Key <|-- PrivateKey
+    Key --> KeyAlgorithm : algorithm
+    Key --> KeyType : type
+    KeyPair --> PublicKey : publicKey
+    KeyPair --> PrivateKey : privateKey
+```
+
 ## API Schema
 
 ```

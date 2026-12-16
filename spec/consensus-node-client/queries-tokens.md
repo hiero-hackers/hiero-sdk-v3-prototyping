@@ -27,6 +27,64 @@ existed, or an NFT serial that was never minted or has been burnt, fails.
 (freeze, KYC or pause), because the concept does not apply to that token. Otherwise `true` / `false` is the actual
 status.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TokenInfo {
+        +tokenId: Address
+        +type: TokenType
+        +name: string
+        +symbol: string
+        +decimals: int32
+        +totalSupply: int64
+        +treasuryAccountId: AccountId
+        +supplyType: TokenSupplyType
+        +maxSupply: int64?
+        +tokenMemo: string
+        +metadata: bytes
+        +expirationTime: zonedDateTime
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +deleted: bool
+        +adminAuthority: Authority?
+        +supplyAuthority: Authority?
+        +kycAuthority: Authority?
+        +freezeAuthority: Authority?
+        +wipeAuthority: Authority?
+        +pauseAuthority: Authority?
+        +feeScheduleAuthority: Authority?
+        +metadataAuthority: Authority?
+        +defaultFreezeStatus: bool?
+        +defaultKycStatus: bool?
+        +paused: bool?
+    }
+
+    class TokenInfoQuery {
+        +tokenId: Address
+    }
+
+    class TokenNftInfo {
+        +tokenId: Address
+        +serial: int64
+        +accountId: AccountId
+        +creationTime: zonedDateTime
+        +metadata: bytes
+        +spenderId: AccountId?
+    }
+
+    class TokenNftInfoQuery {
+        +tokenId: Address
+        +serial: int64
+    }
+
+    PaidQuery <|-- TokenInfoQuery
+    PaidQuery <|-- TokenNftInfoQuery
+```
+
 ## Design Notes
 
 This namespace is the read-side counterpart to the token transactions in

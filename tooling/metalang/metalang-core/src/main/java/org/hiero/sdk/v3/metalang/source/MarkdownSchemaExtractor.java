@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
  * Extracts the meta-language schema from a Markdown spec file and checks the document skeleton.
  *
  * <p>The expected skeleton (see {@code CLAUDE.md} and {@code guidelines/testing-guideline.md}) is
- * {@code # Title → ## Description → ## API Schema → ## Examples → ## Testing → ## Questions & Comments}.
+ * {@code # Title → ## Description → ## Class Diagram → ## Design Notes → ## API Schema → ## Default Instances for
+ * Testing → ## Examples → ## Testing → ## Questions & Comments}.
  * The schema is the first fenced code block in the {@code ## API Schema} section. Other level-2
  * headings are allowed anywhere.
  *
@@ -25,14 +26,20 @@ import org.jspecify.annotations.Nullable;
 public final class MarkdownSchemaExtractor {
 
     private static final List<String> CANONICAL_ORDER = List.of(
-            "Description", "Design Notes", "API Schema", "Default Instances for Testing", "Examples", "Testing",
-            "Questions & Comments");
+            "Description", "Class Diagram", "Design Notes", "API Schema", "Default Instances for Testing", "Examples",
+            "Testing", "Questions & Comments");
 
     /** The heading of the section with the tests. */
     public static final String TESTING = "Testing";
 
     /** The info string of a code block with tests. */
     public static final String TESTS_INFO = "tests";
+
+    /** The heading of the section with the generated class diagram. */
+    public static final String CLASS_DIAGRAM = "Class Diagram";
+
+    /** The info string of the code block with the class diagram. */
+    public static final String MERMAID_INFO = "mermaid";
 
     /** The heading of the section with the default instances. */
     public static final String DEFAULT_INSTANCES = "Default Instances for Testing";
@@ -133,13 +140,28 @@ public final class MarkdownSchemaExtractor {
         SchemaSource instances = null;
         List<SchemaSource> tests = List.of();
         List<BehaviorRule> rules = List.of();
+        ClassDiagramSection classDiagram = null;
         if (source != null) {
             checkSkeleton(file, scan.headings(), diagnostics);
             instances = instances(file, scan, diagnostics);
             tests = tests(file, scan, diagnostics);
             rules = rules(file, scan, diagnostics);
+            classDiagram = classDiagram(scan);
         }
-        return new ExtractionResult(source, diagnostics.sorted(), instances, tests, rules);
+        return new ExtractionResult(source, diagnostics.sorted(), instances, tests, rules, classDiagram);
+    }
+
+    /** The "## Class Diagram" section with its first {@code mermaid} code block, or {@code null} without the section. */
+    private static @Nullable ClassDiagramSection classDiagram(final Scan scan) {
+        final Heading heading = scan.headings().stream().filter(h -> CLASS_DIAGRAM.equals(h.text())).findFirst()
+                .orElse(null);
+        if (heading == null) {
+            return null;
+        }
+        final String mermaid = scan.blocks().stream()
+                .filter(b -> b.sectionLine() == heading.line() && MERMAID_INFO.equals(b.info()))
+                .map(CodeBlock::content).findFirst().orElse(null);
+        return new ClassDiagramSection(heading.line(), mermaid);
     }
 
     /**
@@ -366,7 +388,8 @@ public final class MarkdownSchemaExtractor {
             return "API Schema";
         }
         return switch (heading) {
-            case "Description", "Design Notes", "Default Instances for Testing", "Examples", "Testing", "Questions & Comments" ->
+            case "Description", "Class Diagram", "Design Notes", "Default Instances for Testing", "Examples", "Testing",
+                 "Questions & Comments" ->
                     heading;
             case "Example" -> "Examples";
             default -> null;

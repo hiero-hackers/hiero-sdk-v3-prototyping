@@ -20,6 +20,59 @@ Queries for reading the state of accounts directly from a consensus node:
 The free query returns a `QueryResponse`, the paid queries return a `PaidQueryResponse` that also contains the cost
 that was actually paid.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class AccountBalance {
+        +accountId: AccountId
+        +balance: NativeToken~ANY, ANY~
+        +tokenBalances: map~Address, int64~
+    }
+
+    class AccountBalanceQuery {
+        +accountId: AccountId?
+        +contractId: ContractId?
+    }
+
+    class AccountInfo {
+        +accountId: AccountId
+        +evmAddress: EvmAddress?
+        +balance: NativeToken~ANY, ANY~
+        +authority: Authority?
+        +accountMemo: string
+        +expirationTime: zonedDateTime
+        +autoRenewPeriod: seconds?
+        +maxAutomaticTokenAssociations: int32
+        +receiverSignatureRequired: bool
+        +ownedNfts: int64
+        +deleted: bool
+        +stakedAccountId: AccountId?
+        +stakedNodeId: int64?
+        +declineStakingReward: bool
+    }
+
+    class AccountInfoQuery {
+        +accountId: AccountId
+    }
+
+    class AccountRecords {
+        +accountId: AccountId
+        +records: list~Record~Receipt~~
+    }
+
+    class AccountRecordsQuery {
+        +accountId: AccountId
+    }
+
+    FreeQuery <|-- AccountBalanceQuery
+    PaidQuery <|-- AccountInfoQuery
+    PaidQuery <|-- AccountRecordsQuery
+```
+
 ## Design Notes
 
 This namespace is the first concrete usage of the abstractions defined in [`queries.md`](queries.md) and serves as

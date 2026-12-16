@@ -23,6 +23,28 @@ with all filters and options of the Mirror Node as well. In the second form:
 For endpoints that have no typed repository method, `mirrorNodeHttpClient` gives direct access to the Mirror Node REST
 API.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class MirrorNodeClient {
+        +accounts: AccountRepository
+        +blocks: BlockRepository
+        +contracts: ContractRepository
+        +network: NetworkRepository
+        +nft: NftRepository
+        +schedules: ScheduleRepository
+        +token: TokenRepository
+        +topic: TopicRepository
+        +transaction: TransactionRepository
+        +mirrorNodeHttpClient: MirrorNodeHttpClient
+        +close() void
+    }
+```
+
 ## Design Notes
 
 - **The repositories cover the REST API completely.** Every endpoint, query parameter and response field of the
@@ -66,6 +88,10 @@ MirrorNodeClient {
     @@immutable topic: TopicRepository
     @@immutable transaction: TransactionRepository
     @@immutable mirrorNodeHttpClient: MirrorNodeHttpClient
+
+    // Releases the HTTP client of this client and of its repositories; afterwards every request through them fails
+    // with client-closed-error. Closing a closed client has no effect.
+    void close()
 }
 
 @@static
@@ -110,8 +136,8 @@ test "a mirror node client talks to the mirror node it was created for" {
   [`mirror-node-account.md`](mirror-node-account.md)), so a caller cannot tell a real value from a missing one.
   Should these become `@@nullable` as well?
 
-- **The HTTP client behind a repository is never closed.** `createRepository(mirrorNode)` of each namespace and
-  `createMirrorNodeClient(mirrorNode)` take only a `MirrorNode` and create the HTTP client themselves, but neither
-  the repositories nor `MirrorNodeClient` have a `close()`. The Java implementation therefore never closes these
-  clients. Should the factories take an existing client (cf. the open item in
-  [`mirror-node-http.md`](mirror-node-http.md)), or should the repositories and the client become closeable?
+- **A repository created on its own is never closed.** `MirrorNodeClient.close()` releases the HTTP client of the
+  client and its repositories ([ADR-0022](../../docs/adr/0022-clients-are-closed.md)), but `createRepository(mirrorNode)`
+  of each namespace creates an HTTP client of its own, and a repository has no `close()`. Should the factories take an
+  existing client (cf. the open item in [`mirror-node-http.md`](mirror-node-http.md)), or should a repository become
+  closeable as well?

@@ -20,6 +20,240 @@ is given as hexadecimal text with the prefix `0x`, as the Mirror Node returns it
 A transaction is identified either by its transaction id in the form of the Mirror Node, `shard.realm.num-seconds-nanos`
 (e.g. `0.0.1001-1700000000-123456789`), or by the 32-byte hash of an Ethereum transaction in hexadecimal.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Contract {
+        +contractId: ContractId
+        +adminAuthority: Authority?
+        +autoRenewAccount: AccountId?
+        +autoRenewPeriod: seconds?
+        +createdTimestamp: zonedDateTime?
+        +deleted: bool
+        +expirationTimestamp: zonedDateTime?
+        +fileId: Address?
+        +evmAddress: EvmAddress?
+        +memo: string?
+        +maxAutomaticTokenAssociations: int32?
+        +nonce: int64?
+        +obtainerId: Address?
+        +permanentRemoval: bool?
+        +proxyAccountId: AccountId?
+        +timestamp: TimestampRange
+        +bytecode: string?
+        +runtimeBytecode: string?
+    }
+
+    class AccessListEntry {
+        +address: EvmAddress
+        +storageKeys: list~string~
+    }
+
+    class AuthorizationListEntry {
+        +address: EvmAddress
+        +chainId: string
+        +nonce: int64
+        +r: string
+        +s: string
+        +yParity: string
+    }
+
+    class ContractLog {
+        +address: EvmAddress
+        +bloom: string?
+        +contractId: ContractId?
+        +data: string?
+        +index: int32
+        +topics: list~string~
+        +blockHash: string?
+        +blockNumber: int64?
+        +rootContractId: ContractId?
+        +timestamp: zonedDateTime?
+        +transactionHash: string?
+        +transactionIndex: int32?
+    }
+
+    class ContractStateChange {
+        +address: EvmAddress
+        +contractId: ContractId
+        +slot: string
+        +valueRead: string
+        +valueWritten: string?
+    }
+
+    class ContractResult {
+        +accessList: list~AccessListEntry~
+        +address: EvmAddress?
+        +authorizationList: list~AuthorizationListEntry~
+        +amount: int256?
+        +blockGasUsed: int64?
+        +blockHash: string?
+        +blockNumber: int64?
+        +bloom: string?
+        +callResult: string?
+        +chainId: string?
+        +contractId: ContractId?
+        +createdContractIds: list~ContractId~
+        +errorMessage: string?
+        +failedInitcode: string?
+        +from: EvmAddress?
+        +functionParameters: string?
+        +gasConsumed: int64?
+        +gasLimit: int64
+        +gasPrice: string?
+        +gasUsed: int64?
+        +hash: string
+        +maxFeePerGas: string?
+        +maxPriorityFeePerGas: string?
+        +nonce: int64?
+        +r: string?
+        +result: string
+        +s: string?
+        +status: string
+        +timestamp: zonedDateTime
+        +to: EvmAddress?
+        +transactionIndex: int64?
+        +type: int32?
+        +v: int32?
+        +logs: list~ContractLog~
+        +stateChanges: list~ContractStateChange~
+    }
+
+    class ContractState {
+        +address: EvmAddress
+        +contractId: ContractId
+        +timestamp: zonedDateTime
+        +slot: string
+        +value: string
+    }
+
+    class ContractCallOperationType {
+        <<enumeration>>
+        CALL
+        CALLCODE
+        CREATE
+        CREATE2
+        DELEGATECALL
+        STATICCALL
+        UNKNOWN
+    }
+
+    class ContractActionType {
+        <<enumeration>>
+        NO_ACTION
+        CALL
+        CREATE
+        PRECOMPILE
+        SYSTEM
+    }
+
+    class ContractEntityType {
+        <<enumeration>>
+        ACCOUNT
+        CONTRACT
+    }
+
+    class ContractResultDataType {
+        <<enumeration>>
+        OUTPUT
+        REVERT_REASON
+        ERROR
+    }
+
+    class ContractAction {
+        +callDepth: int32
+        +callOperationType: ContractCallOperationType
+        +callType: ContractActionType
+        +caller: Address?
+        +callerType: ContractEntityType
+        +from: EvmAddress
+        +gas: int64
+        +gasUsed: int64
+        +index: int32
+        +input: string?
+        +recipient: Address?
+        +recipientType: ContractEntityType?
+        +resultData: string?
+        +resultDataType: ContractResultDataType
+        +timestamp: zonedDateTime
+        +to: EvmAddress?
+        +value: int64
+    }
+
+    class Opcode {
+        +depth: int32
+        +gas: int64
+        +gasCost: int64
+        +memory: list~string~
+        +op: string
+        +pc: int32
+        +reason: string?
+        +stack: list~string~
+        +storage: map~string, string~
+    }
+
+    class OpcodeTrace {
+        +address: EvmAddress
+        +contractId: ContractId?
+        +failed: bool
+        +gas: int64
+        +opcodes: list~Opcode~
+        +returnValue: string
+    }
+
+    class ContractCallRequest {
+        +block: string?
+        +data: string?
+        +estimate: bool?
+        +from: EvmAddress?
+        +gas: int64?
+        +gasPrice: int64?
+        +to: EvmAddress
+        +value: int64?
+    }
+
+    class ContractRepository {
+        +findAll() Page~Contract~
+        +findAll(contractId: list~string~, limit: int32?, order: Order?) Page~Contract~
+        +findById(contractId: ContractId) Contract?
+        +findById(contractId: ContractId, timestamp: list~string~) Contract?
+        +findResults(contractId: ContractId) Page~ContractResult~
+        +findResults(contractId: ContractId, blockHash: list~string~, blockNumber: list~string~, from: AccountId?, internal: bool?, limit: int32?, order: Order?, timestamp: list~string~, transactionIndex: int32?) Page~ContractResult~
+        +findState(contractId: ContractId) Page~ContractState~
+        +findState(contractId: ContractId, limit: int32?, order: Order?, slot: list~string~, timestamp: list~string~) Page~ContractState~
+        +findResult(contractId: ContractId, timestamp: zonedDateTime) ContractResult?
+        +findResult(contractId: ContractId, timestamp: zonedDateTime, hbar: bool?) ContractResult?
+        +findAllResults() Page~ContractResult~
+        +findAllResults(from: AccountId?, blockHash: list~string~, blockNumber: list~string~, hbar: bool?, internal: bool?, limit: int32?, order: Order?, timestamp: list~string~, transactionIndex: int32?) Page~ContractResult~
+        +findResultByTransaction(transactionIdOrHash: string) ContractResult?
+        +findResultByTransaction(transactionIdOrHash: string, hbar: bool?, nonce: int32?) ContractResult?
+        +findActions(transactionIdOrHash: string) Page~ContractAction~
+        +findActions(transactionIdOrHash: string, index: list~string~, limit: int32?, order: Order?) Page~ContractAction~
+        +findOpcodes(transactionIdOrHash: string) OpcodeTrace?
+        +findOpcodes(transactionIdOrHash: string, stack: bool?, memory: bool?, storage: bool?) OpcodeTrace?
+        +findLogs(contractId: ContractId) Page~ContractLog~
+        +findLogs(contractId: ContractId, index: list~string~, limit: int32?, order: Order?, timestamp: list~string~, topic0: list~string~, topic1: list~string~, topic2: list~string~, topic3: list~string~) Page~ContractLog~
+        +findAllLogs() Page~ContractLog~
+        +findAllLogs(index: list~string~, limit: int32?, order: Order?, timestamp: list~string~, topic0: list~string~, topic1: list~string~, topic2: list~string~, topic3: list~string~, transactionHash: list~string~) Page~ContractLog~
+        +call(request: ContractCallRequest) string
+    }
+
+    ContractResult --> AccessListEntry : accessList
+    ContractResult --> AuthorizationListEntry : authorizationList
+    ContractResult --> ContractLog : logs
+    ContractResult --> ContractStateChange : stateChanges
+    ContractAction --> ContractCallOperationType : callOperationType
+    ContractAction --> ContractActionType : callType
+    ContractAction --> ContractEntityType : callerType
+    ContractAction --> ContractEntityType : recipientType
+    ContractAction --> ContractResultDataType : resultDataType
+    OpcodeTrace --> Opcode : opcodes
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

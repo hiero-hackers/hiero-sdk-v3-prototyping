@@ -24,6 +24,36 @@ by the network; a transaction that cannot be scheduled is rejected with a `servi
 scheduled transaction carries when it executes. Use that transaction id to read the outcome of the execution with the
 consensus node client.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ScheduleCreateParams {
+        +adminAuthority: Authority?
+        +payerAccountId: AccountId?
+        +scheduleMemo: string?
+        +expirationTime: zonedDateTime?
+        +waitForExpiry: bool
+    }
+
+    class ScheduledTransaction {
+        +scheduleId: Address
+        +scheduledTransactionId: TransactionId
+    }
+
+    class ScheduleService {
+        +scheduleTransaction(transaction: Transaction~ANY, ANY~) ScheduledTransaction
+        +scheduleTransaction(transaction: Transaction~ANY, ANY~, params: ScheduleCreateParams) ScheduledTransaction
+        +signSchedule(scheduleId: Address) void
+        +deleteSchedule(scheduleId: Address) void
+        +findById(scheduleId: Address) Schedule?
+        +findAll() Page~Schedule~
+    }
+```
+
 ## Design Notes
 
 - **The scheduled transaction is a transaction of the consensus node client.** The enterprise layer has no model of

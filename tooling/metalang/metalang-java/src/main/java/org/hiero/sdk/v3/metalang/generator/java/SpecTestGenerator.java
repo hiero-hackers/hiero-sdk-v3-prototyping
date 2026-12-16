@@ -340,10 +340,50 @@ final class SpecTestGenerator {
 
         private String declaration(final Type type, final boolean nullable) {
             try {
-                return JavaTypes.declaration(type, nullable, imports);
+                return JavaTypes.declaration(withWildcards(type), nullable, imports);
             } catch (final JavaTypes.UnsupportedTypeException e) {
                 throw new Unsupported("the type " + type.text() + " has no Java form yet");
             }
+        }
+
+        /**
+         * The type as a test can declare it: a generic type that lacks its type arguments (the type of
+         * {@code DEFAULT(NetworkSetting)}) gets a wildcard for each, and a type parameter of a generic function or type
+         * that the test cannot name (the {@code $$Unit} of {@code createClient}) becomes a wildcard bounded like it.
+         * Java would otherwise declare a raw type or an unknown type variable.
+         */
+        private Type withWildcards(final Type type) {
+            return switch (type) {
+                case Type.TypeVariable variable -> bound(variable).map(this::withWildcards)
+                        .orElse(new Type.WildcardType(null));
+                case Type.DeclaredType declared when declared.arguments().isEmpty() -> {
+                    final int parameters = context.model().type(declared.name())
+                            .map(definition -> definition.typeParameters().size()).orElse(0);
+                    yield parameters == 0 ? declared : new Type.DeclaredType(declared.name(),
+                            java.util.Collections.nCopies(parameters, (Type) new Type.WildcardType(null)));
+                }
+                case Type.DeclaredType declared -> new Type.DeclaredType(declared.name(), declared.arguments().stream()
+                        .map(a -> a instanceof Type.TypeVariable variable
+                                ? new Type.WildcardType(bound(variable).map(this::withWildcards).orElse(null))
+                                : withWildcards(a))
+                        .toList());
+                default -> type;
+            };
+        }
+
+        /** The type of a value to build: a type parameter the test cannot name is replaced by its bound. */
+        private Type concrete(final Type type) {
+            return switch (type) {
+                case Type.TypeVariable variable -> bound(variable).map(this::concrete)
+                        .orElse(new Type.WildcardType(null));
+                case Type.DeclaredType declared -> new Type.DeclaredType(declared.name(),
+                        declared.arguments().stream().map(this::concrete).toList());
+                default -> type;
+            };
+        }
+
+        private Optional<Type> bound(final Type.TypeVariable variable) {
+            return context.bound(variable);
         }
 
         // ------------------------------------------------------------------------------------------ expressions
@@ -390,7 +430,8 @@ final class SpecTestGenerator {
          * The default instance of a type: a call of a helper method {@code defaultPrivateKey()}, like the value
          * helpers of the other generated tests, so that a test reads as the spec does.
          */
-        private String defaultValue(final Type type) {
+        private String defaultValue(final Type expected) {
+            final Type type = concrete(expected);
             if (!(type instanceof Type.DeclaredType declared)) {
                 return samples.value(type, List.of(), 0).orElseThrow(() -> new Unsupported("no value of "
                         + type.text()));

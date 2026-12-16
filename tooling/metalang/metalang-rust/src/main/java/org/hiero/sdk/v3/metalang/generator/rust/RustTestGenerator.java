@@ -514,7 +514,9 @@ public final class RustTestGenerator {
                 }
                 all.put(parameter.variable(), argument.get());
                 methodScope.put(parameter.variable(), context.rustType(argument.get(), Map.of()));
-                typeArguments.add(context.rustType(argument.get(), Map.of()).render(imports));
+                if (RustMembers.isInferable(method, parameter, context)) {
+                    typeArguments.add(context.rustType(argument.get(), Map.of()).render(imports));
+                }
             }
             final List<String> arguments = new ArrayList<>();
             for (final ParameterDefinition parameter : method.parameters()) {

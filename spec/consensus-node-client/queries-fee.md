@@ -48,6 +48,81 @@ this SDK does not know yet; `BasicFeeSubType` names the ones of the protocol the
   result; the rest of the schedule is returned. The query does not fail because the network knows more request types
   than the SDK.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class FeeSubType {
+        <<abstraction>>
+        +code: int32
+    }
+
+    class BasicFeeSubType {
+        <<enumeration>>
+        DEFAULT
+        TOKEN_FUNGIBLE_COMMON
+        TOKEN_NON_FUNGIBLE_UNIQUE
+        TOKEN_FUNGIBLE_COMMON_WITH_CUSTOM_FEES
+        TOKEN_NON_FUNGIBLE_UNIQUE_WITH_CUSTOM_FEES
+        SCHEDULE_CREATE_CONTRACT_CALL
+        TOPIC_CREATE_WITH_CUSTOM_FEES
+        SUBMIT_MESSAGE_WITH_CUSTOM_FEES
+        CRYPTO_TRANSFER_WITH_HOOKS
+    }
+
+    class FeeComponents {
+        +minimumFee: int64
+        +maximumFee: int64
+        +constantFee: int64
+        +transactionBandwidthByte: int64
+        +transactionVerification: int64
+        +transactionRamByteHour: int64
+        +transactionStorageByteHour: int64
+        +contractTransactionGas: int64
+        +transferVolume: int64
+        +responseMemoryByte: int64
+        +responseDiskByte: int64
+    }
+
+    class FeeData {
+        +nodeData: FeeComponents
+        +networkData: FeeComponents
+        +serviceData: FeeComponents
+        +subType: FeeSubType
+    }
+
+    class TransactionFeeSchedule {
+        +requestType: RequestType
+        +fees: set~FeeData~
+    }
+
+    class FeeSchedule {
+        +transactionFeeSchedules: set~TransactionFeeSchedule~
+        +expirationTime: zonedDateTime
+    }
+
+    class FeeSchedules {
+        +currentSchedule: FeeSchedule
+        +nextSchedule: FeeSchedule
+    }
+
+    class FeeScheduleQuery
+
+    FeeSubType <|-- BasicFeeSubType
+    PaidQuery <|-- FeeScheduleQuery
+    FeeData --> FeeComponents : nodeData
+    FeeData --> FeeComponents : networkData
+    FeeData --> FeeComponents : serviceData
+    FeeData --> FeeSubType : subType
+    TransactionFeeSchedule --> FeeData : fees
+    FeeSchedule --> TransactionFeeSchedule : transactionFeeSchedules
+    FeeSchedules --> FeeSchedule : currentSchedule
+    FeeSchedules --> FeeSchedule : nextSchedule
+```
+
 ## Design Notes
 
 All queries extend `PaidQuery`; see [`queries.md`](queries.md) for the full payment / envelope semantics. The query

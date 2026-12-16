@@ -27,6 +27,37 @@ registered for the network in SLIP-44). For the index `i` and the coin type `c`,
 `supportsDerivationPaths()` returns false, and `ed25519DerivationPath` and `ecdsaDerivationPath` fail with an
 `unsupported-error`. Check `supportsDerivationPaths()` before asking for a path.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class NetworkSetting~Unit~ {
+        +network: Network~Unit~
+        +getConsensusNodes: set~ConsensusNode~
+        +getMirrorNodes: set~MirrorNode~
+        +supportsDerivationPaths() bool
+        +ed25519DerivationPath(index: int32) DerivationPath
+        +ecdsaDerivationPath(index: int32) DerivationPath
+    }
+
+    class DerivationPathLevel {
+        +index: int32
+        +hardened: bool
+        +toNumber() uint32
+    }
+
+    class DerivationPath {
+        +levels: list~DerivationPathLevel~
+        +toString() string
+        +toNumbers() list~uint32~
+    }
+
+    DerivationPath --> DerivationPathLevel : levels
+```
+
 ## Design Notes
 
 - **No key derivation in the SDK.** Deriving keys from a mnemonic is left to an external library (ADR-0019); the SDK
@@ -48,11 +79,13 @@ registered for the network in SLIP-44). For the index `i` and the coin type `c`,
 ```
 namespace ledger.config
 requires {Network, ConsensusNode, MirrorNode} from ledger
+requires {NativeTokenUnit} from nativeToken
 
-// The full configuration to connect to a specific network
-NetworkSetting {
+// The full configuration to connect to a specific network. The type argument is the unit of the native token of the
+// network.
+NetworkSetting<$$Unit extends NativeTokenUnit> {
  
-    @@immutable network: Network<ANY>
+    @@immutable network: Network<$$Unit>
    
     @@immutable  getConsensusNodes: set<ConsensusNode>
 
@@ -96,18 +129,20 @@ DerivationPath {
 // factory methods of `NetworkSetting` that should be added to the namespace in the best language dependent way
 
 // Registers a network setting under the given identifier.
-@@static void registerNetworkSetting(identifier: string, setting: NetworkSetting)
+@@static void registerNetworkSetting(identifier: string, setting: NetworkSetting<ANY>)
 
 // Returns the network setting registered for the given identifier; throws if none exists.
 // Network settings can be added as plug and play by external modules
-@@throws(not-found-error) @@static NetworkSetting getNetworkSetting(identifier: string) 
+// The unit of the native token is not known for a setting found by its identifier; a namespace of a network can offer
+// a typed setting (e.g. hedera.mainnetSetting()).
+@@throws(not-found-error) @@static NetworkSetting<ANY> getNetworkSetting(identifier: string)
 ```
 
 ## Default Instances for Testing
 
 ```
 // The configuration of the Hedera testnet.
-instance NetworkSetting = NetworkSetting{network: DEFAULT, getConsensusNodes: [DEFAULT], getMirrorNodes: [DEFAULT]}
+instance NetworkSetting<ANY> = NetworkSetting<hedera.HbarUnit>{network: DEFAULT, getConsensusNodes: [DEFAULT], getMirrorNodes: [DEFAULT]}
 
 // A hardened level, the first one of every path of `rule:derivation-path-structure`.
 instance DerivationPathLevel = DerivationPathLevel{index: 44, hardened: true}
@@ -126,7 +161,8 @@ instance DerivationPath = DerivationPath{levels: [
 The following example shows how to load the network configuration for the Hedera testnet:
 
 ```
-NetworkSetting setting = NetworkSetting.getNetworkSetting(HEDERA_TESTNET_IDENTIFIER)
+NetworkSetting<?> setting = NetworkSetting.getNetworkSetting(HEDERA_TESTNET_IDENTIFIER)
+HederaNetworkSetting typed = Hedera.testnetSetting();   // the same setting, typed with HbarUnit
 ```
 
 The following example derives the first Ed25519 key of a mnemonic for the network of a setting. The SDK provides the

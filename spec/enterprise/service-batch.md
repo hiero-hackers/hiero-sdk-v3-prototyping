@@ -21,6 +21,19 @@ charged, as the protocol defines; the operator pays these fees.
 `rule:batch-result` `executeAtomically` returns the transaction ids of the transactions in the given order, once the
 batch has succeeded. Use them to read the receipts of the single transactions with the consensus node client.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class BatchService {
+        +executeAtomically(transactions: list~Transaction~ANY, ANY~~) list~TransactionId~
+        +executeAtomically(transactions: Transaction~ANY, ANY~...) list~TransactionId~
+    }
+```
+
 ## Design Notes
 
 - **Transactions, not service calls.** The methods of the other services execute at once and return results that

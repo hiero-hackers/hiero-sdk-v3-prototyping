@@ -38,6 +38,38 @@ with the two numbers, not with their quotient, and only with whole numbers:
 
 See the examples below.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class NativeTokenUnit {
+        <<abstraction>>
+        +symbol: string
+        +baseUnitFactor: int64
+    }
+
+    class NativeToken~Self, Unit~ {
+        <<abstraction>>
+        +amount: int64
+        +unit: Unit
+        +to(targetUnit: Unit) Self
+        +toBaseUnits() int64
+    }
+
+    class ExchangeRate {
+        +nativeTokenEquivalent: int32
+        +nativeTokenUnit: NativeTokenUnit
+        +centEquivalent: int32
+        +expirationTime: zonedDateTime
+        +isExpiredAt(time: zonedDateTime) bool
+    }
+
+    ExchangeRate --> NativeTokenUnit : nativeTokenUnit
+```
+
 ## Design Notes
 
 - **`ExchangeRate` is a concrete type.** It only holds data, and the network is not the only source of one: tests and

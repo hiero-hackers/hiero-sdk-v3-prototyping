@@ -39,6 +39,64 @@ fungible airdrop and set for a specific NFT.
 | `TokenCancelAirdrop` | the *payer*; **and** each pending airdrop's `senderId` (the account withdrawing its offer). |
 | `TokenReject` | the *payer*; **and** the `owner` returning the tokens (defaults to the payer when unset). |
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class PendingAirdrop {
+        +senderId: AccountId
+        +receiverId: AccountId
+        +tokenId: Address
+        +serial: int64?
+    }
+
+    class TokenReference {
+        +tokenId: Address
+        +serial: int64?
+    }
+
+    class TokenAirdropTransaction {
+        +tokenTransfers: list~TokenTransfer~
+        +nftTransfers: list~NftTransfer~
+    }
+
+    class TokenAirdropReceipt
+
+    class TokenClaimAirdropTransaction {
+        +pendingAirdrops: list~PendingAirdrop~
+    }
+
+    class TokenClaimAirdropReceipt
+
+    class TokenCancelAirdropTransaction {
+        +pendingAirdrops: list~PendingAirdrop~
+    }
+
+    class TokenCancelAirdropReceipt
+
+    class TokenRejectTransaction {
+        +owner: AccountId?
+        +rejections: list~TokenReference~
+    }
+
+    class TokenRejectReceipt
+
+    Transaction <|-- TokenAirdropTransaction
+    Receipt <|-- TokenAirdropReceipt
+    Transaction <|-- TokenClaimAirdropTransaction
+    Receipt <|-- TokenClaimAirdropReceipt
+    Transaction <|-- TokenCancelAirdropTransaction
+    Receipt <|-- TokenCancelAirdropReceipt
+    Transaction <|-- TokenRejectTransaction
+    Receipt <|-- TokenRejectReceipt
+    TokenClaimAirdropTransaction --> PendingAirdrop : pendingAirdrops
+    TokenCancelAirdropTransaction --> PendingAirdrop : pendingAirdrops
+    TokenRejectTransaction --> TokenReference : rejections
+```
+
 ## Design Notes
 
 - The `TokenTransfer` / `NftTransfer` leg types are defined in

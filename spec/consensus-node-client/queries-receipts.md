@@ -40,6 +40,52 @@ for (UntypedReceipt child : receipts.children) { ... }
 
 The query returns the receipt also when the transaction failed: read its `status`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TransactionReceiptQuery {
+        +transactionId: TransactionId
+        +includeDuplicates: bool
+        +includeChildren: bool
+        +nodeAccountId: AccountId?
+    }
+
+    class TransactionReceipts {
+        +receipt: UntypedReceipt
+        +duplicates: list~UntypedReceipt~
+        +children: list~UntypedReceipt~
+    }
+
+    class UntypedReceipt {
+        +accountId: AccountId?
+        +fileId: Address?
+        +contractId: ContractId?
+        +topicId: Address?
+        +topicSequenceNumber: int64?
+        +topicRunningHash: bytes?
+        +topicRunningHashVersion: int64?
+        +tokenId: Address?
+        +totalSupply: int64?
+        +scheduleId: Address?
+        +scheduledTransactionId: TransactionId?
+        +serials: list~int64~
+        +nodeId: int64?
+        +registeredNodeId: int64?
+        +blockNumber: int64?
+        +typed(transactionType: type~Transaction~R, ANY~~) R
+    }
+
+    FreeQuery <|-- TransactionReceiptQuery
+    Receipt <|-- UntypedReceipt
+    TransactionReceipts --> UntypedReceipt : receipt
+    TransactionReceipts --> UntypedReceipt : duplicates
+    TransactionReceipts --> UntypedReceipt : children
+```
+
 ## Design Notes
 
 - **Two kinds of receipts.** Receipts are typed per transaction type everywhere in this API. The receipt of the

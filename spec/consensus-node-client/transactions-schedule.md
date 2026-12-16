@@ -50,6 +50,49 @@ it materializes the inner transaction; it is never set by the SDK.
 To read the outcome of the executed inner transaction, pass the `scheduledTransactionId` from the
 receipt together with the inner transaction's type to a `Response` and query its receipt.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ScheduleCreateTransaction {
+        +scheduledTransaction: Transaction~ANY, ANY~
+        +adminKey: Authority?
+        +payerAccountId: AccountId?
+        +scheduleMemo: string?
+        +expirationTime: zonedDateTime?
+        +waitForExpiry: bool
+    }
+
+    class ScheduleCreateReceipt {
+        +scheduleId: Address
+        +scheduledTransactionId: TransactionId
+    }
+
+    class ScheduleSignTransaction {
+        +scheduleId: Address
+    }
+
+    class ScheduleSignReceipt {
+        +scheduledTransactionId: TransactionId
+    }
+
+    class ScheduleDeleteTransaction {
+        +scheduleId: Address
+    }
+
+    class ScheduleDeleteReceipt
+
+    Transaction <|-- ScheduleCreateTransaction
+    Receipt <|-- ScheduleCreateReceipt
+    Transaction <|-- ScheduleSignTransaction
+    Receipt <|-- ScheduleSignReceipt
+    Transaction <|-- ScheduleDeleteTransaction
+    Receipt <|-- ScheduleDeleteReceipt
+```
+
 ## Design Notes
 
 - **No SDK-side schedulability check.** Because the consensus node is service-oriented and supports

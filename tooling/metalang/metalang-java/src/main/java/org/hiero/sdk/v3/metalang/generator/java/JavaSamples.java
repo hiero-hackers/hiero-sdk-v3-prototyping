@@ -172,7 +172,9 @@ final class JavaSamples {
         return switch (type) {
             case Type.BasicType basic -> basic(basic, annotations, variant, visiting);
             case Type.DeclaredType declared -> declared(declared, variant, visiting);
-            case Type.TypeVariable ignored -> value(Constraints.STRING, annotations, variant, visiting);
+            // a type parameter that is not substituted (e.g. one of a generic function) takes a value of its bound
+            case Type.TypeVariable variable -> value(context.bound(variable).orElse(Constraints.STRING), annotations,
+                    variant, visiting);
             case Type.WildcardType wildcard -> value(wildcard.upperBound() == null ? Constraints.STRING : wildcard.upperBound(),
                     annotations, variant, visiting);
             case Type.AnyType ignored -> Optional.of(JavaLiterals.quote("value" + (variant == 0 ? "" : String.valueOf(variant))));

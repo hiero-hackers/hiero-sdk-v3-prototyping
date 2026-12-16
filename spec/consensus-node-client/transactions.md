@@ -129,6 +129,97 @@ packs the transaction:
 
 A value that is set is packed as it is, also when it is higher than the default.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Transaction~Receipt, Self~ {
+        <<abstraction>>
+        +maxTransactionFee: NativeToken~ANY, ANY~?
+        +validDuration: seconds?
+        +memo: string?
+        +pack(payer: Account, nodes: list~AccountId~) PackedTransaction~Receipt, Self~
+        +signWithOperator(client: HieroClient~ANY~) PackedTransaction~Receipt, Self~
+        +sign(payer: Account, nodes: list~AccountId~) PackedTransaction~Receipt, Self~
+        +signWithOperatorAndSubmit(client: HieroClient~ANY~) Response~Receipt~
+        +packForBatch(payer: Account, batchKey: Authority) PackedTransaction~Receipt, Self~
+        +signForBatchWithOperator(client: HieroClient~ANY~, batchKey: Authority) PackedTransaction~Receipt, Self~
+        +signForBatch(payer: Account, batchKey: Authority) PackedTransaction~Receipt, Self~
+    }
+
+    class PackedTransaction~Receipt, Transaction~ {
+        <<abstraction>>
+        +transactionId: TransactionId
+        +nodeSignatures: list~NodeSignature~
+        +sign(signer: TransactionSigner) PackedTransaction~Receipt, Transaction~
+        +signableBodies() list~NodeBody~
+        +sign(signatures: list~NodeSignature~) PackedTransaction~Receipt, Transaction~
+        +toBytes() bytes
+        +fromBytes(bytes: bytes) PackedTransaction~ANY, ANY~$
+    }
+
+    class Response~Receipt~ {
+        +transactionId: TransactionId
+        +transactionType: type~Transaction~Receipt, ANY~~
+        +nodeAccountId: AccountId?
+        +queryReceipt(client: HieroClient~ANY~) Receipt
+        +queryRecord(client: HieroClient~ANY~) Record~Receipt~
+    }
+
+    class Receipt {
+        <<abstraction>>
+        +transactionId: TransactionId
+        +status: TransactionStatus
+        +exchangeRate: ExchangeRate
+        +nextExchangeRate: ExchangeRate
+    }
+
+    class Record~Receipt~ {
+        +transactionId: TransactionId
+        +consensusTimestamp: zonedDateTime
+        +receipt: Receipt
+        +parentConsensusTimestamp: zonedDateTime?
+        +contractResult: ContractFunctionResult?
+    }
+
+    class ContractFunctionResult {
+        +contractId: ContractId
+        +evmAddress: EvmAddress?
+        +result: bytes
+        +errorMessage: string?
+        +bloom: bytes
+        +gasUsed: uint64
+        +gas: int64
+        +amount: NativeToken~ANY, ANY~
+        +callData: bytes
+        +senderId: AccountId?
+        +logs: list~ContractLog~
+        +contractNonces: list~ContractNonce~
+        +signerNonce: int64?
+    }
+
+    class ContractLog {
+        +contractId: ContractId
+        +bloom: bytes
+        +topics: list~bytes~
+        +data: bytes
+    }
+
+    class ContractNonce {
+        +contractId: ContractId
+        +nonce: int64
+    }
+
+    Submittable <|-- PackedTransaction
+    Response --> Transaction : transactionType
+    Record --> ContractFunctionResult : contractResult
+    ContractFunctionResult --> ContractLog : logs
+    ContractFunctionResult --> ContractNonce : contractNonces
+```
+
 ## Design Notes
 
 - **Why two types.** Signing is a function over **exact byte content**: a signature is computed

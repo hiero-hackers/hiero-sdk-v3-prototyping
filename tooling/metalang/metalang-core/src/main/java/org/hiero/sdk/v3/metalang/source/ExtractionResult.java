@@ -15,10 +15,11 @@ import org.jspecify.annotations.Nullable;
  * @param instances   the code block of the "## Default Instances for Testing" section, or {@code null} if there is none
  * @param tests       the {@code tests} code blocks of the "## Testing" section, in document order
  * @param rules       the behavior rules of the "## Description" section, in document order
+ * @param classDiagram the "## Class Diagram" section, or {@code null} if there is none
  */
 public record ExtractionResult(@Nullable SchemaSource source, List<Diagnostic> diagnostics,
                                @Nullable SchemaSource instances, List<SchemaSource> tests,
-                               List<BehaviorRule> rules) {
+                               List<BehaviorRule> rules, @Nullable ClassDiagramSection classDiagram) {
 
     /**
      * Creates a new extraction result.
@@ -28,6 +29,7 @@ public record ExtractionResult(@Nullable SchemaSource source, List<Diagnostic> d
      * @param instances   the default instances block or {@code null}
      * @param tests       the tests blocks
      * @param rules       the behavior rules
+     * @param classDiagram the class diagram section or {@code null}
      */
     public ExtractionResult {
         diagnostics = List.copyOf(Objects.requireNonNull(diagnostics, "diagnostics must not be null"));
@@ -51,7 +53,7 @@ public record ExtractionResult(@Nullable SchemaSource source, List<Diagnostic> d
      * @param diagnostics findings about the document structure
      */
     public ExtractionResult(final @Nullable SchemaSource source, final List<Diagnostic> diagnostics) {
-        this(source, diagnostics, null, List.of(), List.of());
+        this(source, diagnostics, null, List.of(), List.of(), null);
     }
 
     /**
@@ -61,5 +63,14 @@ public record ExtractionResult(@Nullable SchemaSource source, List<Diagnostic> d
      */
     public Optional<SchemaSource> defaultInstances() {
         return Optional.ofNullable(instances);
+    }
+
+    /**
+     * Returns the "## Class Diagram" section, if any.
+     *
+     * @return the section
+     */
+    public Optional<ClassDiagramSection> classDiagramSection() {
+        return Optional.ofNullable(classDiagram);
     }
 }

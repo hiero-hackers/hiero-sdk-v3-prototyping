@@ -38,7 +38,8 @@ class MetaLangCliTest {
     @BeforeEach
     void writeSpecs() throws IOException {
         Files.createDirectories(specs.resolve("base"));
-        // one error (unknown type), one warning (type keyword), one info (mutable field)
+        // one error (unknown type), one warning (type keyword), one info (mutable field); the class diagram of
+        // TestSpecs.markdown puts the schema at line 23
         Files.writeString(specs.resolve("base/a.md"), TestSpecs.markdown("""
                 namespace a
                 type Foo {
@@ -59,8 +60,8 @@ class MetaLangCliTest {
 
             // THEN
             assertThat(exit).isEqualTo(MetaLangCli.EXIT_FINDINGS);
-            assertThat(out()).contains("base/a.md:11:6: WARNING [syntax.type-keyword]")
-                    .contains("base/a.md:12:20: ERROR [type.unknown] Unknown type 'Missing'")
+            assertThat(out()).contains("base/a.md:24:6: WARNING [syntax.type-keyword]")
+                    .contains("base/a.md:25:20: ERROR [type.unknown] Unknown type 'Missing'")
                     .contains("notes.md:1:1: INFO [doc.no-schema]")
                     .endsWith("1 spec(s): 1 error(s), 1 warning(s), 2 info(s)\n");
         }
@@ -109,7 +110,7 @@ class MetaLangCliTest {
                       "warnings": 1,
                       "infos": 2,
                       "diagnostics": [
-                        {"file": "base/a.md", "line": 12, "column": 20, "severity": "error", "rule": "type.unknown", \
+                        {"file": "base/a.md", "line": 25, "column": 20, "severity": "error", "rule": "type.unknown", \
                     "message": "Unknown type 'Missing'"}
                       ]
                     }

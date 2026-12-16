@@ -10,9 +10,24 @@ development and testing). Use `SOLO_IDENTIFIER` to look up the network setting o
 `http://127.0.0.1:38081/api/v1` and one consensus node, `127.0.0.1` with the gRPC port 35211 and the node account
 `0.0.3`.
 
+`rule:solo-typed-setting` `soloSetting()` returns the network setting of `SOLO_IDENTIFIER`, typed with `HbarUnit`, the
+unit of the native token of a Hiero consensus node.
+
 `rule:solo-no-derivation-paths` A `SoloNetworkSetting` supports no derivation paths: Solo runs a Hiero network that
 has no coin type of its own, so `supportsDerivationPaths()` returns false and `ed25519DerivationPath` and
 `ecdsaDerivationPath` fail with an `unsupported-error`.
+
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class SoloNetworkSetting
+
+    NetworkSetting <|-- SoloNetworkSetting
+```
 
 ## Design Notes
 
@@ -25,11 +40,15 @@ has no coin type of its own, so `supportsDerivationPaths()` returns false and `e
 ```
 namespace solo
 requires {NetworkSetting} from ledger.config
+requires {HbarUnit} from hedera
 
 constant SOLO_IDENTIFIER:string = "solo" // identifier for a solo based network created by the one-shot command
 
-SoloNetworkSetting extends NetworkSetting {
+SoloNetworkSetting extends NetworkSetting<HbarUnit> {
 }
+
+// The network setting of a Solo network: the setting registered for SOLO_IDENTIFIER.
+@@static SoloNetworkSetting soloSetting()
 ```
 
 ## Testing
@@ -83,3 +102,8 @@ test "the Solo setting supports no derivation paths" {
 ```
 
 ## Questions & Comments
+
+- **`solo` imports `HbarUnit` from `hedera`.** `SoloNetworkSetting` is a `NetworkSetting<HbarUnit>`, because the native
+  token of a Hiero consensus node is the hbar, but Solo is a Hiero network, not a Hedera one (see the Design Notes).
+  Should the hbar units move to a namespace of Hiero (e.g. `nativeToken`), so that `solo` does not depend on `hedera`?
+  — open

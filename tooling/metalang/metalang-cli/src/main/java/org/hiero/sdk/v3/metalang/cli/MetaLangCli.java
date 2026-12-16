@@ -59,6 +59,7 @@ import org.hiero.sdk.v3.metalang.tck.TckSpecifications;
  * metalang tck generate --language=java|ts --bindings=dir --output=dir [--config=file] [--api=dir]
  *     [--fail-on=error|warning|info|never] &lt;spec-dir-or-file&gt;
  * metalang tck check --bindings=dir --tck=dir [--fail-on=error|warning|info|never] &lt;spec-dir-or-file&gt;
+ * metalang diagrams &lt;spec-dir-or-file&gt;
  * metalang rules
  * </pre>
  *
@@ -82,7 +83,11 @@ public final class MetaLangCli {
               metalang check --language=java|ts|rust --project=<dir> [options] <spec-dir-or-file>
               metalang tck generate --language=java|ts --bindings=<dir> --output=<dir> [options] <spec-dir-or-file>
               metalang tck check --bindings=<dir> --tck=<dir> <spec-dir-or-file>
+              metalang diagrams <spec-dir-or-file>
               metalang rules
+
+            'diagrams' writes the '## Class Diagram' section of every spec, generated from its API schema
+            (doc.class-diagram checks it); files whose schema cannot be parsed are left as they are.
 
             Options for 'validate':
               --min-severity=error|warning|info   lowest severity to print (default: info)
@@ -181,6 +186,7 @@ public final class MetaLangCli {
             case "generate" -> generate(List.of(args).subList(1, args.length));
             case "check" -> check(List.of(args).subList(1, args.length));
             case "tck" -> tck(List.of(args).subList(1, args.length));
+            case "diagrams" -> diagrams(List.of(args).subList(1, args.length));
             case "rules" -> rules();
             case "help", "--help", "-h" -> {
                 out.print(USAGE);
@@ -188,6 +194,54 @@ public final class MetaLangCli {
             }
             default -> usageError("Unknown command '" + args[0] + "'");
         };
+    }
+
+    private int diagrams(final List<String> args) {
+        if (args.size() != 1 || args.getFirst().startsWith("--")) {
+            return usageError("Expected exactly one spec directory or file");
+        }
+        final Path root = Path.of(args.getFirst());
+        if (!Files.exists(root)) {
+            return usageError("Path does not exist: " + root);
+        }
+        final MetaLang metaLang = new MetaLang();
+        int changed = 0;
+        int specs = 0;
+        try {
+            final List<Path> files;
+            if (Files.isDirectory(root)) {
+                try (java.util.stream.Stream<Path> walk = Files.walk(root)) {
+                    files = walk.filter(p -> p.toString().endsWith(".md")).filter(Files::isRegularFile).sorted()
+                            .toList();
+                }
+            } else {
+                files = List.of(root);
+            }
+            for (final Path file : files) {
+                final String markdown;
+                try {
+                    markdown = Files.readString(file, java.nio.charset.StandardCharsets.UTF_8);
+                } catch (final java.nio.charset.MalformedInputException e) {
+                    err.println("skipped " + file + ": not valid UTF-8");
+                    continue;
+                }
+                final java.util.Optional<String> updated = metaLang.withClassDiagram(file.toString(), markdown);
+                if (updated.isEmpty()) {
+                    continue;
+                }
+                specs++;
+                if (!updated.get().equals(markdown)) {
+                    Files.writeString(file, updated.get(), java.nio.charset.StandardCharsets.UTF_8);
+                    out.println("updated " + file);
+                    changed++;
+                }
+            }
+        } catch (final java.io.IOException e) {
+            err.println("Cannot update class diagrams: " + e.getMessage());
+            return EXIT_USAGE;
+        }
+        out.println(changed + " of " + specs + " spec(s) updated");
+        return EXIT_OK;
     }
 
     private int rules() {

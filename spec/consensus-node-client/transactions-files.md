@@ -42,6 +42,57 @@ When the operator is also the sole key on the file, `signWithOperatorAndSubmit(c
 enough. Multi-key files require the multi-signature flow: build → `signWithOperator(client)` →
 `.sign(...)` per custodian → `submit(client)`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class FileCreateTransaction {
+        +contents: bytes
+        +authority: Authority?
+        +expirationTime: zonedDateTime?
+        +fileMemo: string?
+    }
+
+    class FileCreateReceipt {
+        +fileId: Address
+    }
+
+    class FileAppendTransaction {
+        +fileId: Address
+        +contents: bytes
+    }
+
+    class FileAppendReceipt
+
+    class FileUpdateTransaction {
+        +fileId: Address
+        +contents: bytes?
+        +authority: Authority?
+        +expirationTime: zonedDateTime?
+        +fileMemo: string?
+    }
+
+    class FileUpdateReceipt
+
+    class FileDeleteTransaction {
+        +fileId: Address
+    }
+
+    class FileDeleteReceipt
+
+    Transaction <|-- FileCreateTransaction
+    Receipt <|-- FileCreateReceipt
+    Transaction <|-- FileAppendTransaction
+    Receipt <|-- FileAppendReceipt
+    Transaction <|-- FileUpdateTransaction
+    Receipt <|-- FileUpdateReceipt
+    Transaction <|-- FileDeleteTransaction
+    Receipt <|-- FileDeleteReceipt
+```
+
 ## Design Notes
 
 - **No chunking in the transaction.** A `FileAppendTransaction` is one transaction, so that it maps onto one

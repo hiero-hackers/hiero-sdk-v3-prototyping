@@ -24,6 +24,41 @@ Querying a deleted file does not fail: `FileInfoQuery` returns a `FileInfo` with
 cleared), and `FileContentsQuery` returns empty `contents`. Check `FileInfo.deleted` instead of treating empty
 contents as proof of deletion.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class FileContents {
+        +fileId: Address
+        +contents: bytes
+    }
+
+    class FileContentsQuery {
+        +fileId: Address
+        +forExchangeRates() ExchangeRatesQuery$
+        +forFeeSchedule() FeeScheduleQuery$
+    }
+
+    class FileInfo {
+        +fileId: Address
+        +size: int64
+        +expirationTime: zonedDateTime
+        +deleted: bool
+        +authority: Authority?
+        +fileMemo: string
+    }
+
+    class FileInfoQuery {
+        +fileId: Address
+    }
+
+    PaidQuery <|-- FileContentsQuery
+    PaidQuery <|-- FileInfoQuery
+```
+
 ## Design Notes
 
 Both queries extend `PaidQuery`; see [`queries.md`](queries.md) for the full payment / envelope semantics.

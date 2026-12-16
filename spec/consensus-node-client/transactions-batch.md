@@ -75,6 +75,23 @@ Per HIP-551 an inner transaction cannot be a network `freeze`, cannot be another
 `ScheduleCreateTransaction`. The SDK does not check this; a disallowed inner transaction is rejected
 by the network with a `TransactionStatus` on the receipt.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class BatchTransaction {
+        +innerTransactions: list~PackedTransaction~ANY, ANY~~
+    }
+
+    class BatchReceipt
+
+    Transaction <|-- BatchTransaction
+    Receipt <|-- BatchReceipt
+```
+
 ## Design Notes
 
 - **Packed inner transactions vs. schedule builders.** This is the key difference from

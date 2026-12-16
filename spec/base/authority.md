@@ -22,6 +22,37 @@ An `Authority` received from the network (e.g. in account or token information) 
 by matching on its three variants; the set of variants is closed. A private key is never part of an
 `Authority` — only public information is.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Authority {
+        <<sealed>>
+    }
+
+    class PublicKeyAuthority {
+        +publicKey: PublicKey
+    }
+
+    class ContractAuthority {
+        +contractId: ContractId
+        +delegatable: bool
+    }
+
+    class AuthorityList {
+        +children: list~Authority~
+        +threshold: int32
+    }
+
+    Authority <|-- PublicKeyAuthority
+    Authority <|-- ContractAuthority
+    Authority <|-- AuthorityList
+    AuthorityList --> Authority : children
+```
+
 ## Design Notes
 
 This namespace defines the **authorization model** for the SDK: the structure that decides *who or

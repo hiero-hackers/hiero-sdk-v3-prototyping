@@ -72,6 +72,20 @@ java -jar tooling/metalang/target/metalang-0.1.0-SNAPSHOT-cli.jar validate --min
 (exit code 1 if a finding at or above this severity exists; default `error`), `--format=text|json`, `--summary`.
 Output is sorted and contains paths relative to the given directory, so it is byte-for-byte reproducible.
 
+### Generate the class diagrams of the specs
+
+Every spec that declares types has a `## Class Diagram` section, a Mermaid `classDiagram` generated from its API
+schema (see "Class diagram" in `guidelines/api-guideline.md`). After a change of a schema:
+
+```bash
+java -jar tooling/metalang/target/metalang-0.1.0-SNAPSHOT-cli.jar diagrams spec
+```
+
+The command inserts the section after `## Description`, replaces it if present, and removes it from a spec without
+types; a file whose schema cannot be parsed or that is not UTF-8 is left as it is. `validate` reports a missing or
+outdated diagram as `doc.class-diagram` (warning). The renderer is `diagram/ClassDiagram` in `metalang-core`, the
+writer `source/ClassDiagramWriter`.
+
 ### Show the linked model
 
 The `model` command prints the [linked model](#linked-model-input-for-generators) as JSON: every type with its

@@ -51,6 +51,82 @@ on the page that holds its last chunk. `getMessageBySequenceNumber` returns `nul
 of a message in one transaction or of the last chunk of a complete message. `subscribe` delivers a message as soon as
 its last chunk has reached consensus; a message in one transaction is delivered as soon as it is there.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Topic {
+        +topicId: Address
+        +adminAuthority: Authority?
+        +submitAuthority: Authority?
+        +createdTimestamp: zonedDateTime
+        +memo: string
+    }
+
+    class TopicCreateParams {
+        +adminAuthority: Authority?
+        +submitAuthority: Authority?
+        +topicMemo: string?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+    }
+
+    class TopicUpdateParams {
+        +adminAuthority: Authority?
+        +submitAuthority: Authority?
+        +topicMemo: string?
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+    }
+
+    class TopicSubscriptionParams {
+        +startTime: zonedDateTime?
+        +endTime: zonedDateTime?
+        +limit: int64?
+    }
+
+    class TopicMessage {
+        +consensusTimestamp: zonedDateTime
+        +message: bytes
+        +payerAccountId: AccountId
+        +sequenceNumber: int64
+        +topicId: Address
+    }
+
+    class TopicService {
+        +createTopic() Topic
+        +createTopic(memo: string) Topic
+        +createTopic(adminAuthority: Authority, memo: string) Topic
+        +createTopic(params: TopicCreateParams) Topic
+        +findById(topicId: Address) Topic?
+        +getAll() Page~Topic~
+        +updateTopic(topicId: Address, params: TopicUpdateParams) void
+        +deleteTopic(topicId: Address) void
+        +submitMessage(topicId: Address, message: bytes) TopicMessage
+        +getMessages(topicId: Address) Page~TopicMessage~
+        +getMessageBySequenceNumber(topicId: Address, sequenceNumber: int64) TopicMessage?
+        +subscribe(topicId: Address) TopicMessage
+        +subscribe(topicId: Address, params: TopicSubscriptionParams) TopicMessage
+    }
+
+    class ConsensusTimestampSource {
+        <<enumeration>>
+        MIRROR_NODE
+        RECORD
+    }
+
+    class TopicServiceConfig {
+        +maxChunkBytes: int32
+        +consensusTimestampSource: ConsensusTimestampSource
+    }
+
+    TopicServiceConfig --> ConsensusTimestampSource : consensusTimestampSource
+```
+
 ## Design Notes
 
 - **The chunk size is a setting of the service.** Only the enterprise layer splits messages, so the low-level API

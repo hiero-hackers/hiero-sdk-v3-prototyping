@@ -21,6 +21,158 @@ values without a selector, e.g. the arguments of a constructor. Decoding is stri
 that points outside the data, or a value with bits set that its type does not have (a `bool` other than 0 or 1, a
 `uint8` above 255, an address with non-zero padding) is rejected rather than truncated.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class EvmAddress {
+        +bytes: bytes
+        +toString() string
+        +fromString(value: string) EvmAddress$
+        +fromBytes(value: bytes) EvmAddress$
+    }
+
+    class AbiType {
+        <<sealed>>
+        +toString() string
+        +parse(text: string) AbiType$
+    }
+
+    class AbiBoolType
+
+    class AbiAddressType
+
+    class AbiUintType {
+        +bits: uint16
+    }
+
+    class AbiIntType {
+        +bits: uint16
+    }
+
+    class AbiFixedBytesType {
+        +size: uint8
+    }
+
+    class AbiBytesType
+
+    class AbiStringType
+
+    class AbiArrayType {
+        +elementType: AbiType
+        +length: uint32?
+    }
+
+    class AbiTupleType {
+        +components: list~AbiType~
+        +decode(data: bytes) AbiTuple
+    }
+
+    class AbiValue {
+        <<sealed>>
+        +abiType() AbiType
+    }
+
+    class AbiBool {
+        +value: bool
+    }
+
+    class AbiAddress {
+        +value: EvmAddress
+    }
+
+    class AbiUint {
+        +value: uint256
+        +bits: uint16
+    }
+
+    class AbiInt {
+        +value: int256
+        +bits: uint16
+    }
+
+    class AbiFixedBytes {
+        +value: bytes
+    }
+
+    class AbiBytes {
+        +value: bytes
+    }
+
+    class AbiString {
+        +value: string
+    }
+
+    class AbiArray {
+        +arrayType: AbiArrayType
+        +values: list~AbiValue~
+    }
+
+    class AbiTuple {
+        +values: list~AbiValue~
+        +encode() bytes
+    }
+
+    class AbiFunction {
+        +name: string
+        +inputs: list~AbiType~
+        +outputs: list~AbiType~
+        +signature() string
+        +selector() bytes
+        +encodeCall(arguments: list~AbiValue~) bytes
+        +decodeCall(data: bytes) list~AbiValue~
+        +decodeResult(data: bytes) list~AbiValue~
+        +parse(signature: string) AbiFunction$
+    }
+
+    class AbiEventParameter {
+        +abiType: AbiType
+        +indexed: bool
+    }
+
+    class AbiEvent {
+        +name: string
+        +parameters: list~AbiEventParameter~
+        +anonymous: bool
+        +signature() string
+        +topic() bytes
+        +decodeLog(topics: list~bytes~, data: bytes) list~AbiValue~
+        +parse(signature: string) AbiEvent$
+    }
+
+    AbiType <|-- AbiBoolType
+    AbiType <|-- AbiAddressType
+    AbiType <|-- AbiUintType
+    AbiType <|-- AbiIntType
+    AbiType <|-- AbiFixedBytesType
+    AbiType <|-- AbiBytesType
+    AbiType <|-- AbiStringType
+    AbiType <|-- AbiArrayType
+    AbiType <|-- AbiTupleType
+    AbiValue <|-- AbiBool
+    AbiValue <|-- AbiAddress
+    AbiValue <|-- AbiUint
+    AbiValue <|-- AbiInt
+    AbiValue <|-- AbiFixedBytes
+    AbiValue <|-- AbiBytes
+    AbiValue <|-- AbiString
+    AbiValue <|-- AbiArray
+    AbiValue <|-- AbiTuple
+    AbiArrayType --> AbiType : elementType
+    AbiTupleType --> AbiType : components
+    AbiAddress --> EvmAddress : value
+    AbiArray --> AbiArrayType : arrayType
+    AbiArray --> AbiValue : values
+    AbiTuple --> AbiValue : values
+    AbiFunction --> AbiType : inputs
+    AbiFunction --> AbiType : outputs
+    AbiEventParameter --> AbiType : abiType
+    AbiEvent --> AbiEventParameter : parameters
+```
+
 ## Design Notes
 
 - **The namespace imports nothing.** `evm` holds only what is defined by the EVM and its standards (EIP-55, the

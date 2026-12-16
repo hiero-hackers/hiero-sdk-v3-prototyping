@@ -53,10 +53,45 @@ and these 14 consensus nodes, each with the gRPC port 50211 (plaintext):
 | `0.0.8` | `35.155.49.147`, `34.106.102.218` |
 | `0.0.9` | `34.133.197.230`, `52.14.252.207` |
 
+`rule:hedera-typed-settings` `mainnetSetting()` and `testnetSetting()` return the network settings of
+`HEDERA_MAINNET_IDENTIFIER` and `HEDERA_TESTNET_IDENTIFIER`, typed with `HbarUnit`, so that a client created from them
+is a `HieroClient<HbarUnit>`.
+
 `rule:hedera-derivation-paths` Every `HederaNetworkSetting` (mainnet and testnet) supports derivation paths with the
 coin type `3030`, which SLIP-44 registers for Hedera HBAR: `ed25519DerivationPath(i)` is `m/44'/3030'/0'/0'/i'` and
 `ecdsaDerivationPath(i)` is `m/44'/3030'/0'/0/i`. These are the paths that Hedera wallets and the earlier Hedera SDKs
 use, so the same words give the same keys.
+
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class HederaNetworkSetting
+
+    class HbarUnit {
+        <<enumeration>>
+        TINYBAR
+        MICROBAR
+        MILLIBAR
+        HBAR
+        KILOBAR
+        MEGABAR
+        GIGABAR
+    }
+
+    class Hbar {
+        +toTinybars() int64
+        +equals(other: ANY) bool
+        +hashCode() int32
+    }
+
+    NetworkSetting <|-- HederaNetworkSetting
+    NativeTokenUnit <|-- HbarUnit
+    NativeToken <|-- Hbar
+```
 
 ## Design Notes
 
@@ -78,8 +113,14 @@ requires {NativeToken, NativeTokenUnit} from nativeToken
 constant HEDERA_MAINNET_IDENTIFIER:string = "hedera-mainnet" // identifier for the Hedera mainnet
 constant HEDERA_TESTNET_IDENTIFIER:string = "hedera-testnet" // identifier for the Hedera testnet
 
-HederaNetworkSetting extends NetworkSetting {
+HederaNetworkSetting extends NetworkSetting<HbarUnit> {
 }
+
+// The network setting of the Hedera mainnet: the setting registered for HEDERA_MAINNET_IDENTIFIER.
+@@static HederaNetworkSetting mainnetSetting()
+
+// The network setting of the Hedera testnet: the setting registered for HEDERA_TESTNET_IDENTIFIER.
+@@static HederaNetworkSetting testnetSetting()
 
 // Definition of the different units of HBAR, the native token of the Hedera network.
 // `symbol` and `baseUnitFactor` are inherited from NativeTokenUnit; each value assigns its own

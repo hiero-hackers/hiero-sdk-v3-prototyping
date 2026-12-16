@@ -30,6 +30,23 @@ network the query is sent to.
   (`nativeToken/exchange-rate-unit`). An answer whose contents cannot be decoded, or that lacks one of the two rates,
   is classified `REJECTED`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ExchangeRates {
+        +currentRate: ExchangeRate
+        +nextRate: ExchangeRate
+    }
+
+    class ExchangeRatesQuery
+
+    PaidQuery <|-- ExchangeRatesQuery
+```
+
 ## Design Notes
 
 All queries extend `PaidQuery`; see [`queries.md`](queries.md) for the full payment / envelope semantics. How system

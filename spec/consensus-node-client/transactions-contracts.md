@@ -65,6 +65,87 @@ nor deleted. An `adminAuthority` can be a contract (`Authority.ofContract(...)`)
 - An optional field that is left unset means *leave unchanged*.
 - The auto-renew account is removed by setting `autoRenewAccount` to `ZERO_ACCOUNT_ID`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ContractCreateTransaction {
+        +bytecode: bytes?
+        +bytecodeFileId: Address?
+        +gas: int64
+        +constructorParameters: bytes
+        +initialBalance: NativeToken~ANY, ANY~?
+        +adminAuthority: Authority?
+        +contractMemo: string?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +maxAutomaticTokenAssociations: int32?
+        +stakedAccountId: AccountId?
+        +stakedNodeId: int64?
+        +declineStakingReward: bool
+    }
+
+    class ContractCreateReceipt {
+        +contractId: ContractId
+    }
+
+    class ContractExecuteTransaction {
+        +contractId: ContractId
+        +gas: int64
+        +payableAmount: NativeToken~ANY, ANY~?
+        +callData: bytes
+    }
+
+    class ContractExecuteReceipt
+
+    class ContractUpdateTransaction {
+        +contractId: ContractId
+        +adminAuthority: Authority?
+        +contractMemo: string?
+        +expirationTime: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+        +maxAutomaticTokenAssociations: int32?
+        +stakedAccountId: AccountId?
+        +stakedNodeId: int64?
+        +declineStakingReward: bool?
+    }
+
+    class ContractUpdateReceipt
+
+    class ContractDeleteTransaction {
+        +contractId: ContractId
+        +transferAccountId: AccountId?
+        +transferContractId: ContractId?
+    }
+
+    class ContractDeleteReceipt
+
+    class EthereumTransaction {
+        +ethereumData: bytes
+        +callDataFileId: Address?
+        +maxGasAllowance: NativeToken~ANY, ANY~?
+    }
+
+    class EthereumTransactionReceipt {
+        +contractId: ContractId?
+    }
+
+    Transaction <|-- ContractCreateTransaction
+    Receipt <|-- ContractCreateReceipt
+    Transaction <|-- ContractExecuteTransaction
+    Receipt <|-- ContractExecuteReceipt
+    Transaction <|-- ContractUpdateTransaction
+    Receipt <|-- ContractUpdateReceipt
+    Transaction <|-- ContractDeleteTransaction
+    Receipt <|-- ContractDeleteReceipt
+    Transaction <|-- EthereumTransaction
+    Receipt <|-- EthereumTransactionReceipt
+```
+
 ## Design Notes
 
 - **Raw bytes, encoded with `evm`.** `callData`, `constructorParameters` and the result are `bytes`, not lists of

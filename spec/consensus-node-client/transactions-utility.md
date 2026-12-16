@@ -27,6 +27,26 @@ mirroring which input mode was chosen; in a receipt from `queryReceipt(client)` 
 transaction changes no ledger state beyond charging the fee — its sole observable effect is the value
 in its record.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class PrngTransaction {
+        +range: int32?
+    }
+
+    class PrngReceipt {
+        +prngNumber: int32?
+        +prngBytes: bytes?
+    }
+
+    Transaction <|-- PrngTransaction
+    Receipt <|-- PrngReceipt
+```
+
 ## Design Notes
 
 - HAPI returns the random value only in the `TransactionRecord` (`prng_bytes` / `prng_number`, HIP-351);

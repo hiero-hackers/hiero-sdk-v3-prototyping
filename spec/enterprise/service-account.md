@@ -23,6 +23,44 @@ whether the signature is a valid signature of the message by the public key of t
 `service-error` if the authority of the account is not a single public key (`PublicKeyAuthority`), or if the account
 has no authority.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class AccountInformation {
+        +accountId: AccountId
+        +balance: NativeToken~ANY, ANY~
+        +authority: Authority
+    }
+
+    class AccountCreateParams {
+        +authority: Authority
+        +initialBalance: NativeToken~ANY, ANY~?
+        +accountMemo: string?
+        +receiverSignatureRequired: bool
+        +maxAutomaticTokenAssociations: int32?
+        +autoRenewPeriod: seconds?
+        +alias: bytes?
+    }
+
+    class AccountService {
+        +createNewAccount(authority: Authority) AccountId
+        +createNewAccount(authority: Authority, initialBalance: NativeToken~ANY, ANY~) AccountId
+        +createNewAccount(params: AccountCreateParams) AccountId
+        +updateAccountAuthority(accountId: AccountId, newAuthority: Authority, oldAuthority: Authority) void
+        +deleteAccount(account: AccountId) void
+        +transferHbar(toAccountId: AccountId, amount: NativeToken~ANY, ANY~) void
+        +transferHbar(fromAccountId: AccountId, toAccountId: AccountId, amount: NativeToken~ANY, ANY~) void
+        +createAccountByTransfer(alias: AccountId, amount: NativeToken~ANY, ANY~) AccountId
+        +verifySignature(accountId: AccountId, message: bytes, signature: bytes) bool
+        +findById(account: AccountId) AccountInformation
+        +findAll() Page~AccountInformation~
+    }
+```
+
 ## API Schema
 
 ```

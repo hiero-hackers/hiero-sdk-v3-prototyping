@@ -2,6 +2,25 @@
 
 ## Description
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Money {
+        +cents: int256
+        +timeout: duration?
+    }
+
+    class Plan {
+        <<enumeration>>
+        BASIC
+        PREMIUM
+    }
+```
+
 ## API Schema
 
 ```

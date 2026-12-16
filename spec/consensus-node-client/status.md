@@ -11,6 +11,38 @@ names the codes of the built-in services of the consensus node. Every status the
 a module or a custom service its own codes. An answer with a code that no support names fails with
 `unknown-status-error`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TransactionStatus {
+        <<abstraction>>
+        +code: int32
+    }
+
+    class BasicTransactionStatus {
+        <<enumeration>>
+        OK
+        INVALID_TRANSACTION
+        PAYER_ACCOUNT_NOT_FOUND
+        INVALID_NODE_ACCOUNT
+        TRANSACTION_EXPIRED
+        INVALID_TRANSACTION_START
+        INVALID_TRANSACTION_DURATION
+        INVALID_SIGNATURE
+        MEMO_TOO_LONG
+        INSUFFICIENT_TX_FEE
+        INSUFFICIENT_PAYER_BALANCE
+        DUPLICATE_TRANSACTION
+        ... 386 more
+    }
+
+    TransactionStatus <|-- BasicTransactionStatus
+```
+
 ## Design Notes
 
 - **Own namespace at the bottom of the consensus node client.** The protocol uses the same status codes

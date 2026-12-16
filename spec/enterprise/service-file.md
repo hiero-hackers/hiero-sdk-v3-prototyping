@@ -6,6 +6,34 @@
 on the ledger together with an expiration time. The service takes care of splitting payloads that are larger than a
 single transaction into chunks. Files are identified by an `Address`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class FileCreateParams {
+        +contents: bytes
+        +authority: Authority?
+        +expirationTime: zonedDateTime?
+        +fileMemo: string?
+    }
+
+    class FileService {
+        +createFile(contents: bytes) Address
+        +createFile(contents: bytes, expirationTime: zonedDateTime) Address
+        +createFile(params: FileCreateParams) Address
+        +readFile(fileId: Address) bytes
+        +updateFile(fileId: Address, contents: bytes) void
+        +updateExpirationTime(fileId: Address, expirationTime: zonedDateTime) void
+        +deleteFile(fileId: Address) void
+        +isDeleted(fileId: Address) bool
+        +getSize(fileId: Address) int32
+        +getExpirationTime(fileId: Address) zonedDateTime
+    }
+```
+
 ## API Schema
 
 ```

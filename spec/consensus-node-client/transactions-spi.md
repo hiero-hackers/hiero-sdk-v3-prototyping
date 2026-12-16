@@ -34,6 +34,41 @@ request type of the registered support that names the code and fails with `unkno
 The supports are loaded together with the status supports, when the first client is created; if two of them name the
 same code, creating the client fails with `request-type-conflict-error`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ReceiptHeader {
+        +transactionId: TransactionId
+        +status: TransactionStatus
+        +exchangeRate: ExchangeRate
+        +nextExchangeRate: ExchangeRate
+    }
+
+    class TransactionSupport~Receipt, Transaction~ {
+        <<abstraction>>
+        +getTransactionType() type
+        +getMethodDescriptor() MethodDescriptor
+        +updateBody(transaction: Transaction, protoBody: TransactionBody) TransactionBody
+        +create(protoBody: TransactionBody) Transaction
+        +createReceipt(header: ReceiptHeader, protoReceipt: TransactionReceipt) Receipt
+        +createReceipt(header: ReceiptHeader, protoRecord: TransactionRecord) Receipt
+    }
+
+    class TransactionStatusSupport {
+        <<abstraction>>
+        +getStatuses() set~TransactionStatus~
+    }
+
+    class RequestTypeSupport {
+        <<abstraction>>
+        +getRequestTypes() set~RequestType~
+    }
+```
+
 ## Design Notes
 
 - **Status codes are named by a support of their own.** The codes belong to a service, not to one transaction type

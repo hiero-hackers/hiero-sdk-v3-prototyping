@@ -150,7 +150,8 @@ final class TsSpecTestGenerator {
         private void values(final TestValuesDefinition values) {
             final String value;
             try {
-                value = "function " + TsNames.local(values.name()) + "(): " + TsTypes.declaration(values.type(), false,
+                value = "function " + TsNames.local(values.name()) + "(): "
+                        + TsTypes.declaration(withWildcards(values.type()), false,
                         imports) + " {\n" + INDENT + "return " + converted(values.value(), values.type()) + ";\n}\n";
             } catch (final Unsupported e) {
                 notes.add("values `" + values.name() + "`: " + e.getMessage());
@@ -259,7 +260,7 @@ final class TsSpecTestGenerator {
         }
 
         private String declaration(final Type type, final boolean nullable) {
-            return TsTypes.declaration(type, nullable, imports);
+            return TsTypes.declaration(withWildcards(type), nullable, imports);
         }
 
         // ------------------------------------------------------------------------------------------ expressions
@@ -294,7 +295,40 @@ final class TsSpecTestGenerator {
          * The default instance of a type: a call of a helper function {@code defaultPrivateKey()}, like the value
          * helpers of the other generated tests, so that a test reads as the spec does.
          */
-        private String defaultValue(final Type type) {
+        /**
+         * The type as a test can declare it: a generic type that lacks its type arguments (the type of
+         * {@code DEFAULT(NetworkSetting)}) gets a wildcard for each, and a type parameter that the test cannot name
+         * (the {@code $$Unit} of {@code createClient}) becomes its bound.
+         */
+        private Type withWildcards(final Type type) {
+            return switch (type) {
+                case Type.TypeVariable variable -> context.bound(variable).map(this::withWildcards)
+                        .orElse(new Type.WildcardType(null));
+                case Type.DeclaredType declared when declared.arguments().isEmpty() -> {
+                    final int parameters = context.model().type(declared.name())
+                            .map(definition -> definition.typeParameters().size()).orElse(0);
+                    yield parameters == 0 ? declared : new Type.DeclaredType(declared.name(),
+                            java.util.Collections.nCopies(parameters, (Type) new Type.WildcardType(null)));
+                }
+                case Type.DeclaredType declared -> new Type.DeclaredType(declared.name(),
+                        declared.arguments().stream().map(this::withWildcards).toList());
+                default -> type;
+            };
+        }
+
+        /** The type of a value to build: a type parameter the test cannot name is replaced by its bound. */
+        private Type bounded(final Type type) {
+            return switch (type) {
+                case Type.TypeVariable variable -> context.bound(variable).map(this::bounded)
+                        .orElse(new Type.WildcardType(null));
+                case Type.DeclaredType declared -> new Type.DeclaredType(declared.name(),
+                        declared.arguments().stream().map(this::bounded).toList());
+                default -> type;
+            };
+        }
+
+        private String defaultValue(final Type expected) {
+            final Type type = bounded(expected);
             if (!(type instanceof Type.DeclaredType declared)) {
                 return samples.value(type, List.of(), 0, false).orElseThrow(() -> new Unsupported("no value of "
                         + type.text()));

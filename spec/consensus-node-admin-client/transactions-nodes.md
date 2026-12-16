@@ -48,6 +48,70 @@ addresses are IPv4 only today; use a domain name if the node runs behind a load 
 address from a specific IP, or if you need IPv6 reachability (via an AAAA record). The network rejects an endpoint
 with both or neither set with `INVALID_ENDPOINT`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ServiceEndpoint {
+        +ipAddress: IpAddress?
+        +domainName: string?
+        +port: uint16
+    }
+
+    class NodeCreateTransaction {
+        +accountId: AccountId
+        +description: string?
+        +gossipEndpoints: list~ServiceEndpoint~
+        +serviceEndpoints: list~ServiceEndpoint~
+        +gossipCaCertificate: bytes
+        +grpcCertificateHash: bytes?
+        +adminAuthority: Authority
+        +declineReward: bool
+        +grpcWebProxyEndpoint: ServiceEndpoint?
+    }
+
+    class NodeCreateReceipt {
+        +nodeId: int64
+    }
+
+    class NodeUpdateTransaction {
+        +nodeId: int64
+        +accountId: AccountId?
+        +description: string?
+        +gossipEndpoints: list~ServiceEndpoint~
+        +serviceEndpoints: list~ServiceEndpoint~
+        +gossipCaCertificate: bytes?
+        +grpcCertificateHash: bytes?
+        +adminAuthority: Authority?
+        +declineReward: bool?
+        +grpcWebProxyEndpoint: ServiceEndpoint?
+    }
+
+    class NodeUpdateReceipt
+
+    class NodeDeleteTransaction {
+        +nodeId: int64
+    }
+
+    class NodeDeleteReceipt
+
+    Transaction <|-- NodeCreateTransaction
+    Receipt <|-- NodeCreateReceipt
+    Transaction <|-- NodeUpdateTransaction
+    Receipt <|-- NodeUpdateReceipt
+    Transaction <|-- NodeDeleteTransaction
+    Receipt <|-- NodeDeleteReceipt
+    NodeCreateTransaction --> ServiceEndpoint : gossipEndpoints
+    NodeCreateTransaction --> ServiceEndpoint : serviceEndpoints
+    NodeCreateTransaction --> ServiceEndpoint : grpcWebProxyEndpoint
+    NodeUpdateTransaction --> ServiceEndpoint : gossipEndpoints
+    NodeUpdateTransaction --> ServiceEndpoint : serviceEndpoints
+    NodeUpdateTransaction --> ServiceEndpoint : grpcWebProxyEndpoint
+```
+
 ## Design Notes
 
 ### `nodeId` vs. the read-side `ConsensusNode.account`

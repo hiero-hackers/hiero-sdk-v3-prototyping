@@ -12,6 +12,182 @@ airdrops (HIP-904) — both the ones it sent that are not yet claimed (outstandi
 
 HBAR amounts are given in tinybars, token amounts in the token's smallest unit.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TokenBalance {
+        +tokenId: Address
+        +balance: int64
+    }
+
+    class AccountInfo {
+        +accountId: AccountId
+        +evmAddress: EvmAddress?
+        +balance: int64
+        +balanceTimestamp: zonedDateTime?
+        +tokenBalances: list~TokenBalance~
+        +ethereumNonce: int64
+        +pendingReward: int64
+        +alias: bytes?
+        +authority: Authority?
+        +accountMemo: string?
+        +createdTimestamp: zonedDateTime?
+        +expiryTimestamp: zonedDateTime?
+        +autoRenewPeriod: seconds?
+        +maxAutomaticTokenAssociations: int32?
+        +receiverSignatureRequired: bool?
+        +declineReward: bool
+        +deleted: bool
+        +stakedAccountId: AccountId?
+        +stakedNodeId: int64?
+        +stakePeriodStart: zonedDateTime?
+        +delegationAddress: EvmAddress?
+    }
+
+    class AccountBalanceTransactions {
+        +account: AccountInfo
+        +transactions: list~TransactionInfo~
+    }
+
+    class HookExtensionPoint {
+        <<enumeration>>
+        ACCOUNT_ALLOWANCE_HOOK
+    }
+
+    class HookType {
+        <<enumeration>>
+        EVM
+    }
+
+    class Hook {
+        +adminKey: Authority?
+        +contractId: Address
+        +createdTimestamp: zonedDateTime?
+        +deleted: bool
+        +extensionPoint: HookExtensionPoint
+        +hookId: int64
+        +ownerId: Address
+        +timestampRange: TimestampRange?
+        +type: HookType
+    }
+
+    class HookStorage {
+        +key: bytes
+        +value: bytes?
+        +timestamp: zonedDateTime
+    }
+
+    class StakingReward {
+        +accountId: AccountId
+        +amount: int64
+        +timestamp: zonedDateTime
+    }
+
+    class TokenFreezeStatus {
+        <<enumeration>>
+        NOT_APPLICABLE
+        FROZEN
+        UNFROZEN
+    }
+
+    class TokenKycStatus {
+        <<enumeration>>
+        NOT_APPLICABLE
+        GRANTED
+        REVOKED
+    }
+
+    class TokenRelationship {
+        +automaticAssociation: bool?
+        +balance: int64
+        +createdTimestamp: zonedDateTime?
+        +decimals: int64?
+        +freezeStatus: TokenFreezeStatus?
+        +kycStatus: TokenKycStatus
+        +tokenId: Address
+    }
+
+    class CryptoAllowance {
+        +owner: AccountId
+        +spender: AccountId
+        +amount: int64
+        +amountGranted: int64
+        +timestamp: TimestampRange
+    }
+
+    class TokenAllowance {
+        +owner: AccountId
+        +spender: AccountId
+        +tokenId: Address
+        +amount: int64
+        +amountGranted: int64
+        +timestamp: TimestampRange
+    }
+
+    class NftAllowance {
+        +owner: AccountId
+        +spender: AccountId
+        +tokenId: Address
+        +approvedForAll: bool
+        +timestamp: TimestampRange
+    }
+
+    class TokenAirdrop {
+        +senderId: AccountId
+        +receiverId: AccountId
+        +tokenId: Address
+        +amount: int64?
+        +serialNumber: int64?
+        +timestamp: TimestampRange
+    }
+
+    class AccountBalance {
+        +account: AccountId
+        +balance: int64
+        +tokens: list~TokenBalance~
+    }
+
+    class AccountRepository {
+        <<abstraction>>
+        +findById(accountId: AccountId) AccountInfo?
+        +findById(accountId: AccountId, limit: int32?, order: Order?, timestamp: list~string~, transactionType: TransactionType?, transactions: bool?) AccountBalanceTransactions?
+        +findAll() Page~AccountInfo~
+        +findAll(accountBalance: list~string~, accountId: list~string~, accountPublicKey: string?, balance: bool?, limit: int32?, order: Order?) Page~AccountInfo~
+        +getHooks(accountId: AccountId) Page~Hook~
+        +getHooks(accountId: AccountId, hookId: int64?, limit: int32?, order: Order?) Page~Hook~
+        +getHookStorage(accountId: AccountId, hookId: int64) Page~HookStorage~
+        +getHookStorage(accountId: AccountId, hookId: int64, key: list~string~, limit: int32?, order: Order?, timestamp: list~string~) Page~HookStorage~
+        +getRewards(accountId: AccountId) Page~StakingReward~
+        +getRewards(accountId: AccountId, limit: int32?, order: Order?, timestamp: list~string~) Page~StakingReward~
+        +getTokenRelationships(accountId: AccountId) Page~TokenRelationship~
+        +getTokenRelationships(accountId: AccountId, limit: int32?, order: Order?, tokenId: list~string~) Page~TokenRelationship~
+        +getOutstandingAirdrops(accountId: AccountId) Page~TokenAirdrop~
+        +getOutstandingAirdrops(accountId: AccountId, limit: int32?, order: Order?, receiverId: list~string~, serialNumber: list~string~, tokenId: list~string~) Page~TokenAirdrop~
+        +getPendingAirdrops(accountId: AccountId) Page~TokenAirdrop~
+        +getPendingAirdrops(accountId: AccountId, limit: int32?, order: Order?, senderId: list~string~, serialNumber: list~string~, tokenId: list~string~) Page~TokenAirdrop~
+        +getCryptoAllowances(accountId: AccountId) Page~CryptoAllowance~
+        +getCryptoAllowances(accountId: AccountId, limit: int32?, order: Order?, spenderId: list~string~) Page~CryptoAllowance~
+        +getTokenAllowances(accountId: AccountId) Page~TokenAllowance~
+        +getTokenAllowances(accountId: AccountId, limit: int32?, order: Order?, spenderId: list~string~, tokenId: list~string~) Page~TokenAllowance~
+        +getNftAllowances(accountId: AccountId) Page~NftAllowance~
+        +getNftAllowances(account: AccountId, limit: int32?, order: Order?, accountId: list~string~, tokenId: list~string~, owner: bool?) Page~NftAllowance~
+        +getBalances() Page~AccountBalance~
+        +getBalances(accountId: AccountId?, accountBalance: list~string~, accountPublicKey: string?, limit: int32?, order: Order?, timestamp: list~string~) Page~AccountBalance~
+    }
+
+    AccountInfo --> TokenBalance : tokenBalances
+    AccountBalanceTransactions --> AccountInfo : account
+    Hook --> HookExtensionPoint : extensionPoint
+    Hook --> HookType : type
+    TokenRelationship --> TokenFreezeStatus : freezeStatus
+    TokenRelationship --> TokenKycStatus : kycStatus
+    AccountBalance --> TokenBalance : tokens
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

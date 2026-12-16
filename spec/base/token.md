@@ -13,6 +13,26 @@ and managed directly on the consensus node, as opposed to the *native* token of 
 Both are chosen when a token is created and cannot be changed afterwards. The same types are used
 when creating tokens and when reading token information from a mirror node.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TokenType {
+        <<enumeration>>
+        FUNGIBLE_COMMON
+        NON_FUNGIBLE_UNIQUE
+    }
+
+    class TokenSupplyType {
+        <<enumeration>>
+        INFINITE
+        FINITE
+    }
+```
+
 ## Design Notes
 
 The native token is modelled separately under [`nativeToken`](native-token.md).

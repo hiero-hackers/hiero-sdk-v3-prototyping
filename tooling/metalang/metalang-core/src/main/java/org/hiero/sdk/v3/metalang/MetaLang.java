@@ -12,11 +12,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.hiero.sdk.v3.metalang.ast.SchemaFile;
 import org.hiero.sdk.v3.metalang.ast.TestCase;
+import org.hiero.sdk.v3.metalang.diagram.ClassDiagram;
 import org.hiero.sdk.v3.metalang.diagnostic.Diagnostic;
 import org.hiero.sdk.v3.metalang.diagnostic.DiagnosticCollector;
 import org.hiero.sdk.v3.metalang.diagnostic.Rule;
@@ -24,6 +27,8 @@ import org.hiero.sdk.v3.metalang.diagnostic.SourceLocation;
 import org.hiero.sdk.v3.metalang.parser.ParseResult;
 import org.hiero.sdk.v3.metalang.parser.SchemaParser;
 import org.hiero.sdk.v3.metalang.semantic.SpecModel;
+import org.hiero.sdk.v3.metalang.source.ClassDiagramSection;
+import org.hiero.sdk.v3.metalang.source.ClassDiagramWriter;
 import org.hiero.sdk.v3.metalang.source.ExtractionResult;
 import org.hiero.sdk.v3.metalang.source.MarkdownSchemaExtractor;
 import org.hiero.sdk.v3.metalang.source.SchemaSource;
@@ -129,10 +134,59 @@ public final class MetaLang {
             schema = schema == null ? null : schema.withTests(tests).withRules(extraction.rules());
             if (schema != null) {
                 schemas.add(schema);
+                checkClassDiagram(entry.getKey(), schema, extraction, diagnostics);
             }
         }
         final SpecModel model = SpecModel.of(schemas);
         diagnostics.addAll(validator.validate(model));
         return new ValidationReport(model, diagnostics.sorted(), specCount);
+    }
+
+    /**
+     * Returns the Markdown of a spec file with its "## Class Diagram" section generated from its API schema: inserted
+     * after "## Description" if missing, replaced if present, removed if the spec declares no type.
+     *
+     * @param file     the file name, used for the parse
+     * @param markdown the Markdown of the file
+     * @return the updated Markdown, or empty if the file is no spec or its schema cannot be parsed
+     */
+    public Optional<String> withClassDiagram(final String file, final String markdown) {
+        Objects.requireNonNull(file, "file must not be null");
+        Objects.requireNonNull(markdown, "markdown must not be null");
+        final ExtractionResult extraction = extractor.extract(file, markdown);
+        if (extraction.source() == null) {
+            return Optional.empty();
+        }
+        final ParseResult parsed = parser.parse(extraction.source());
+        return parsed.ast().map(schema -> ClassDiagramWriter.apply(markdown, ClassDiagram.render(schema)));
+    }
+
+    /**
+     * Compares the "## Class Diagram" section with the diagram rendered from the schema: a file that declares types
+     * needs the section with exactly the rendered diagram; a file without types needs none.
+     */
+    private static void checkClassDiagram(final String file, final SchemaFile schema, final ExtractionResult extraction,
+                                          final DiagnosticCollector diagnostics) {
+        final String expected = ClassDiagram.render(schema).orElse(null);
+        final ClassDiagramSection section = extraction.classDiagramSection().orElse(null);
+        if (expected == null) {
+            if (section != null) {
+                diagnostics.report(Rule.DOC_CLASS_DIAGRAM, "The spec declares no type; remove the '## "
+                        + MarkdownSchemaExtractor.CLASS_DIAGRAM + "' section",
+                        new SourceLocation(file, section.sectionLine(), 1));
+            }
+            return;
+        }
+        if (section == null) {
+            diagnostics.report(Rule.DOC_CLASS_DIAGRAM, "Section '## " + MarkdownSchemaExtractor.CLASS_DIAGRAM
+                    + "' is missing; generate it with 'metalang diagrams'", new SourceLocation(file, 1, 1));
+        } else if (section.mermaid() == null || !normalize(section.mermaid()).equals(normalize(expected))) {
+            diagnostics.report(Rule.DOC_CLASS_DIAGRAM, "The class diagram does not match the API schema; regenerate "
+                    + "it with 'metalang diagrams'", new SourceLocation(file, section.sectionLine(), 1));
+        }
+    }
+
+    private static String normalize(final String text) {
+        return text.lines().map(String::stripTrailing).collect(Collectors.joining("\n")).strip();
     }
 }

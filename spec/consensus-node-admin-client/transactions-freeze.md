@@ -37,6 +37,36 @@ A `FreezeTransaction` must be signed by the *payer* **and** by the network's pri
 is configured at the consensus node, not on the transaction. If the freeze key is held in an HSM, sign the packed
 transaction with an external signer or with externally created signatures.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class FreezeType {
+        <<enumeration>>
+        FREEZE_ONLY
+        PREPARE_UPGRADE
+        FREEZE_UPGRADE
+        FREEZE_ABORT
+        TELEMETRY_UPGRADE
+    }
+
+    class FreezeTransaction {
+        +freezeType: FreezeType
+        +startTime: zonedDateTime?
+        +updateFile: Address?
+        +fileHash: bytes?
+    }
+
+    class FreezeReceipt
+
+    Transaction <|-- FreezeTransaction
+    Receipt <|-- FreezeReceipt
+    FreezeTransaction --> FreezeType : freezeType
+```
+
 ## Design Notes
 
 The `consensus-node-admin-client` module exists because of transactions like this one, which have no use case for

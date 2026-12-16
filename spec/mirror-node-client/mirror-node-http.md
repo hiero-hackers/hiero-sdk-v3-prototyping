@@ -27,6 +27,29 @@ A `MirrorNodeHttpClient` does not own the `HttpClient` it wraps and never closes
 connection pool) can therefore be shared across several Mirror Nodes; whoever created it is responsible for closing
 it.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class MirrorNodeHttpRequest {
+        +method: HttpMethod
+        +path: string
+        +body: bytes?
+        +timeout: duration?
+        +headers: map~string, string~
+    }
+
+    class MirrorNodeHttpClient {
+        <<abstraction>>
+        +mirrorNode: MirrorNode
+        +httpClient: HttpClient
+        +execute(request: MirrorNodeHttpRequest) HttpResponse
+    }
+```
+
 ## Design Notes
 
 This namespace is the thin adapter that binds the generic [`http`](../base/http.md) transport to

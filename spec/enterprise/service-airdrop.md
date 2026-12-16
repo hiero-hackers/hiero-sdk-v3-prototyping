@@ -19,6 +19,25 @@ The operator account of the `Session` pays for every transaction.
 transaction that fails stops the method with a `service-error`; the airdrops of the transactions before it stay
 claimed or cancelled.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class AirdropService {
+        +findPendingAirdrops(receiverAccountId: AccountId) Page~TokenAirdrop~
+        +findOutstandingAirdrops(senderAccountId: AccountId) Page~TokenAirdrop~
+        +claimAirdrops(airdrops: list~TokenAirdrop~) void
+        +cancelAirdrops(airdrops: list~TokenAirdrop~) void
+    }
+
+    class AirdropServiceConfig {
+        +maxAirdropsPerTransaction: int32
+    }
+```
+
 ## Design Notes
 
 - **A service of its own for pending airdrops.** Claiming and cancelling work on fungible tokens and NFTs alike, and

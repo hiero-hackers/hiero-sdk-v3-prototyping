@@ -26,6 +26,52 @@ necessarily the newest one. A proof can be **empty** — when there is no usable
 own proof. This is a successful answer without proof material, not an error: query again later if you need the proof.
 An empty `manifestStateProof` does not mean that the endpoint list is empty.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ClprLedgerConfiguration {
+        +protocolVersion: uint32
+        +chainId: string
+        +serviceAddress: bytes
+        +timestamp: zonedDateTime
+        +throttles: ClprThrottles
+        +initialTrustAnchor: bytes
+        +initialTrustAnchorId: bytes
+        +configurationStateProof: bytes
+    }
+
+    class ClprLedgerConfigurationQuery
+
+    class ClprServiceEndpoint {
+        +ipAddress: string
+        +port: uint16
+    }
+
+    class ClprEndpoint {
+        +serviceEndpoint: ClprServiceEndpoint
+        +tlsCertificate: bytes
+        +accountId: bytes
+    }
+
+    class ClprEndpointManifest {
+        +version: uint64
+        +serviceAddress: bytes
+        +endpoints: list~ClprEndpoint~
+        +manifestStateProof: bytes
+    }
+
+    class ClprEndpointManifestQuery
+
+    FreeQuery <|-- ClprLedgerConfigurationQuery
+    FreeQuery <|-- ClprEndpointManifestQuery
+    ClprEndpoint --> ClprServiceEndpoint : serviceEndpoint
+    ClprEndpointManifest --> ClprEndpoint : endpoints
+```
+
 ## Design Notes
 
 - **Names.** The proposal (hiero-ledger/sdk-collaboration-hub, `proposals/hips/hip-1535.md`) names the queries

@@ -4,6 +4,19 @@
 
 Shared types. See `other.md` for details.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class X {
+        +name: string
+        +price: int32
+    }
+```
+
 ## Design Notes
 
 Rationale may mention `other.md`, `@@nullable` and ADR-0006.

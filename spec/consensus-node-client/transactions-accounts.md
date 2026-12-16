@@ -58,6 +58,159 @@ fungible-token allowances are not deletable through this transaction; revoke the
 an approve with `amount = 0`. Collection-wide grants are revoked by issuing an approve with
 `NftCollectionGrant(false)` for the same `(owner, spender, tokenId)`.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class AccountCreateTransaction {
+        +authority: Authority
+        +initialBalance: NativeToken~ANY, ANY~?
+        +accountMemo: string?
+        +receiverSignatureRequired: bool
+        +maxAutomaticTokenAssociations: int32?
+        +autoRenewPeriod: seconds?
+        +stakedAccountId: AccountId?
+        +stakedNodeId: int64?
+        +declineStakingReward: bool
+        +alias: bytes?
+    }
+
+    class AccountCreateReceipt {
+        +accountId: AccountId
+    }
+
+    class AccountUpdateTransaction {
+        +accountId: AccountId
+        +authority: Authority?
+        +accountMemo: string?
+        +receiverSignatureRequired: bool?
+        +maxAutomaticTokenAssociations: int32?
+        +autoRenewPeriod: seconds?
+        +expirationTime: zonedDateTime?
+        +stakedAccountId: AccountId?
+        +stakedNodeId: int64?
+        +declineStakingReward: bool?
+    }
+
+    class AccountUpdateReceipt
+
+    class AccountDeleteTransaction {
+        +accountId: AccountId
+        +transferAccountId: AccountId
+    }
+
+    class AccountDeleteReceipt
+
+    class HbarTransfer {
+        +accountId: AccountId
+        +amount: NativeToken~ANY, ANY~
+        +approved: bool
+    }
+
+    class TokenTransfer {
+        +tokenId: Address
+        +accountId: AccountId
+        +amount: int64
+        +expectedDecimals: int32?
+        +approved: bool
+    }
+
+    class NftTransfer {
+        +tokenId: Address
+        +serial: int64
+        +sender: AccountId
+        +receiver: AccountId
+        +approved: bool
+    }
+
+    class TransferTransaction {
+        +hbarTransfers: list~HbarTransfer~
+        +tokenTransfers: list~TokenTransfer~
+        +nftTransfers: list~NftTransfer~
+    }
+
+    class TransferReceipt
+
+    class HbarAllowance {
+        +ownerAccountId: AccountId
+        +spenderAccountId: AccountId
+        +amount: NativeToken~ANY, ANY~
+    }
+
+    class TokenAllowance {
+        +tokenId: Address
+        +ownerAccountId: AccountId
+        +spenderAccountId: AccountId
+        +amount: int64
+    }
+
+    class NftGrant {
+        <<sealed>>
+    }
+
+    class NftSerialGrant {
+        +serials: list~int64~
+    }
+
+    class NftCollectionGrant {
+        +approved: bool
+    }
+
+    class NftAllowance {
+        +tokenId: Address
+        +ownerAccountId: AccountId
+        +spenderAccountId: AccountId
+        +grant: NftGrant
+        +delegatingSpender: AccountId?
+    }
+
+    class AccountAllowanceApproveTransaction {
+        +hbarAllowances: list~HbarAllowance~
+        +tokenAllowances: list~TokenAllowance~
+        +nftAllowances: list~NftAllowance~
+    }
+
+    class AccountAllowanceApproveReceipt
+
+    class NftAllowanceDeletion {
+        +tokenId: Address
+        +ownerAccountId: AccountId
+        +serials: list~int64~
+    }
+
+    class AccountAllowanceDeleteTransaction {
+        +nftAllowanceDeletions: list~NftAllowanceDeletion~
+    }
+
+    class AccountAllowanceDeleteReceipt
+
+    Transaction <|-- AccountCreateTransaction
+    Receipt <|-- AccountCreateReceipt
+    Transaction <|-- AccountUpdateTransaction
+    Receipt <|-- AccountUpdateReceipt
+    Transaction <|-- AccountDeleteTransaction
+    Receipt <|-- AccountDeleteReceipt
+    Transaction <|-- TransferTransaction
+    Receipt <|-- TransferReceipt
+    NftGrant <|-- NftSerialGrant
+    NftGrant <|-- NftCollectionGrant
+    Transaction <|-- AccountAllowanceApproveTransaction
+    Receipt <|-- AccountAllowanceApproveReceipt
+    Transaction <|-- AccountAllowanceDeleteTransaction
+    Receipt <|-- AccountAllowanceDeleteReceipt
+    TransferTransaction --> HbarTransfer : hbarTransfers
+    TransferTransaction --> TokenTransfer : tokenTransfers
+    TransferTransaction --> NftTransfer : nftTransfers
+    NftAllowance --> NftGrant : grant
+    AccountAllowanceApproveTransaction --> HbarAllowance : hbarAllowances
+    AccountAllowanceApproveTransaction --> TokenAllowance : tokenAllowances
+    AccountAllowanceApproveTransaction --> NftAllowance : nftAllowances
+    AccountAllowanceDeleteTransaction --> NftAllowanceDeletion : nftAllowanceDeletions
+```
+
 ## Design Notes
 
 - **An NFT allowance carries an `NftGrant`, not two nullable fields.** What is granted — named

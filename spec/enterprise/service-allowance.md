@@ -20,6 +20,31 @@ owner does not sign.
 protocol has no other way to remove a fungible allowance. `revokeNftAllowance` deletes the allowance of the given
 serial numbers for every spender, as the protocol does.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class AllowanceService {
+        +approveHbarAllowance(spenderAccountId: AccountId, amount: NativeToken~ANY, ANY~) void
+        +approveTokenAllowance(tokenId: Address, spenderAccountId: AccountId, amount: int64) void
+        +approveNftAllowance(tokenId: Address, spenderAccountId: AccountId, serialNumbers: set~int64~) void
+        +approveNftAllowanceForAll(tokenId: Address, spenderAccountId: AccountId) void
+        +revokeHbarAllowance(spenderAccountId: AccountId) void
+        +revokeTokenAllowance(tokenId: Address, spenderAccountId: AccountId) void
+        +revokeNftAllowance(tokenId: Address, serialNumbers: set~int64~) void
+        +revokeNftAllowanceForAll(tokenId: Address, spenderAccountId: AccountId) void
+        +transferHbarFromAllowance(ownerAccountId: AccountId, toAccountId: AccountId, amount: NativeToken~ANY, ANY~) void
+        +transferTokenFromAllowance(tokenId: Address, ownerAccountId: AccountId, toAccountId: AccountId, amount: int64) void
+        +transferNftFromAllowance(tokenId: Address, serialNumber: int64, ownerAccountId: AccountId, toAccountId: AccountId) void
+        +findHbarAllowances(ownerAccountId: AccountId) Page~CryptoAllowance~
+        +findTokenAllowances(ownerAccountId: AccountId) Page~TokenAllowance~
+        +findNftAllowances(ownerAccountId: AccountId) Page~NftAllowance~
+    }
+```
+
 ## Design Notes
 
 - **The owner is the operator.** Granting an allowance needs the signature of the owner, and a service signs with the

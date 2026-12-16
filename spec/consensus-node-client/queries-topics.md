@@ -19,6 +19,32 @@ topic once it is gone.
 the consensus node has actually ordered, without downloading the messages from the consensus node. The running hash
 is a SHA-384 hash chain over all messages submitted to the topic so far.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class TopicInfo {
+        +topicId: Address
+        +topicMemo: string
+        +runningHash: bytes
+        +sequenceNumber: int64
+        +expirationTime: zonedDateTime
+        +adminAuthority: Authority?
+        +submitAuthority: Authority?
+        +autoRenewPeriod: seconds?
+        +autoRenewAccount: AccountId?
+    }
+
+    class TopicInfoQuery {
+        +topicId: Address
+    }
+
+    PaidQuery <|-- TopicInfoQuery
+```
+
 ## Design Notes
 
 This namespace is the read-side counterpart to the topic transactions in

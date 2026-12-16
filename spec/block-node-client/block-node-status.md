@@ -14,6 +14,74 @@ serves — a block node can have gaps — and the versions of its software, of t
 plugins. It also holds the data that a client needs to verify the proofs of the blocks: the TSS data of the ledger
 (`TssData`) and the address books of the consensus nodes that signed older blocks. The list of ranges can be very long.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class BlockNodeStatus {
+        +firstAvailableBlock: uint64
+        +lastAvailableBlock: uint64?
+        +onlyLatestState: bool
+        +nextExpectedBlock: uint64?
+    }
+
+    class BlockNodeStatusDetail {
+        +versions: BlockNodeVersions
+        +availableRanges: list~BlockRange~
+        +storedRanges: list~BlockRange~
+        +tssData: TssData?
+        +nodeAddressBook: bytes
+        +addressBookHistory: list~AddressBookRange~
+    }
+
+    class BlockRange {
+        +start: uint64
+        +end: uint64
+    }
+
+    class BlockNodeVersions {
+        +streamProtoVersion: SemanticVersion
+        +blockNodeVersion: SemanticVersion
+        +installedPluginVersions: list~PluginVersion~
+    }
+
+    class PluginVersion {
+        +pluginId: string
+        +softwareVersion: SemanticVersion
+        +featureNames: list~string~
+    }
+
+    class TssData {
+        +ledgerId: bytes
+        +wrapsVerificationKey: bytes
+        +currentRoster: list~TssRosterEntry~
+        +validFromBlock: uint64
+    }
+
+    class TssRosterEntry {
+        +nodeId: uint64
+        +weight: uint64
+        +schnorrPublicKey: bytes
+    }
+
+    class AddressBookRange {
+        +addressBook: bytes
+        +startBlock: uint64
+        +endBlock: uint64?
+    }
+
+    BlockNodeStatusDetail --> BlockNodeVersions : versions
+    BlockNodeStatusDetail --> BlockRange : availableRanges
+    BlockNodeStatusDetail --> BlockRange : storedRanges
+    BlockNodeStatusDetail --> TssData : tssData
+    BlockNodeStatusDetail --> AddressBookRange : addressBookHistory
+    BlockNodeVersions --> PluginVersion : installedPluginVersions
+    TssData --> TssRosterEntry : currentRoster
+```
+
 ## Design Notes
 
 - **Sentinels are `null`.** `last_available_block` and `next_expected_block` can be `uint64_max`: the block node then

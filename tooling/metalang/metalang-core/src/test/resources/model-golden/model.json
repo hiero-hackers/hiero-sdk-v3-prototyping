@@ -6,7 +6,7 @@
     {
       "name": "shop.Address",
       "kind": "type",
-      "location": "shop/shop.md:87:1",
+      "location": "shop/shop.md:213:1",
       "documentation": "A postal address.",
       "annotations": [],
       "typeParameters": [],
@@ -22,7 +22,7 @@
             "@@maxLength(80)"
           ],
           "documentation": "street and house number",
-          "location": "shop/shop.md:88:48"
+          "location": "shop/shop.md:214:48"
         },
         {
           "name": "zip",
@@ -34,7 +34,7 @@
             "@@pattern(\"^[0-9]{5}$\")"
           ],
           "documentation": "",
-          "location": "shop/shop.md:89:52"
+          "location": "shop/shop.md:215:52"
         },
         {
           "name": "website",
@@ -46,7 +46,7 @@
             "@@urlPattern"
           ],
           "documentation": "",
-          "location": "shop/shop.md:90:41"
+          "location": "shop/shop.md:216:41"
         },
         {
           "name": "map",
@@ -57,7 +57,7 @@
             "@@urlPattern"
           ],
           "documentation": "",
-          "location": "shop/shop.md:91:30"
+          "location": "shop/shop.md:217:30"
         }
       ],
       "methods": []
@@ -65,7 +65,7 @@
     {
       "name": "shop.Attachment",
       "kind": "type",
-      "location": "shop/shop.md:114:1",
+      "location": "shop/shop.md:240:1",
       "documentation": "A file attachment.",
       "annotations": [],
       "typeParameters": [],
@@ -80,7 +80,7 @@
             "@@minSize(1)"
           ],
           "documentation": "",
-          "location": "shop/shop.md:115:30"
+          "location": "shop/shop.md:241:30"
         },
         {
           "name": "checksum",
@@ -91,7 +91,7 @@
             "@@nullable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:116:28"
+          "location": "shop/shop.md:242:28"
         },
         {
           "name": "weight",
@@ -101,7 +101,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:117:17"
+          "location": "shop/shop.md:243:17"
         },
         {
           "name": "count",
@@ -112,7 +112,7 @@
             "@@nullable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:118:28"
+          "location": "shop/shop.md:244:28"
         }
       ],
       "methods": []
@@ -120,7 +120,7 @@
     {
       "name": "shop.Base",
       "kind": "type",
-      "location": "shop/shop.md:140:1",
+      "location": "shop/shop.md:266:1",
       "documentation": "Neither a record nor its subtype: records cannot be extended.",
       "annotations": [],
       "typeParameters": [],
@@ -134,7 +134,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:141:17"
+          "location": "shop/shop.md:267:17"
         }
       ],
       "methods": []
@@ -142,7 +142,7 @@
     {
       "name": "shop.Cart",
       "kind": "type",
-      "location": "shop/shop.md:95:1",
+      "location": "shop/shop.md:221:1",
       "documentation": "A shopping cart.",
       "annotations": [],
       "typeParameters": [
@@ -163,7 +163,7 @@
             "@@maxSize(100)"
           ],
           "documentation": "the items in the cart;\nnever more than 100",
-          "location": "shop/shop.md:98:45"
+          "location": "shop/shop.md:224:45"
         },
         {
           "name": "coupons",
@@ -175,7 +175,7 @@
             "@@hip(\"540\")"
           ],
           "documentation": "",
-          "location": "shop/shop.md:99:44"
+          "location": "shop/shop.md:225:44"
         },
         {
           "name": "notes",
@@ -185,7 +185,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:100:17"
+          "location": "shop/shop.md:226:17"
         },
         {
           "name": "quantity",
@@ -198,7 +198,7 @@
             "@@max(10)"
           ],
           "documentation": "",
-          "location": "shop/shop.md:101:49"
+          "location": "shop/shop.md:227:49"
         },
         {
           "name": "discount",
@@ -210,7 +210,7 @@
             "@@min(0)"
           ],
           "documentation": "",
-          "location": "shop/shop.md:102:37"
+          "location": "shop/shop.md:228:37"
         },
         {
           "name": "legacy",
@@ -221,7 +221,7 @@
             "@@deprecated"
           ],
           "documentation": "",
-          "location": "shop/shop.md:103:30"
+          "location": "shop/shop.md:229:30"
         },
         {
           "name": "category",
@@ -231,7 +231,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:104:17"
+          "location": "shop/shop.md:230:17"
         },
         {
           "name": "total",
@@ -241,7 +241,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:105:17"
+          "location": "shop/shop.md:231:17"
         }
       ],
       "methods": [
@@ -254,7 +254,7 @@
           "declaredIn": "shop.Cart",
           "annotations": [],
           "documentation": "Total price of the cart.",
-          "location": "shop/shop.md:108:11"
+          "location": "shop/shop.md:234:11"
         },
         {
           "name": "empty",
@@ -267,14 +267,14 @@
             "@@static"
           ],
           "documentation": "",
-          "location": "shop/shop.md:110:27"
+          "location": "shop/shop.md:236:27"
         }
       ]
     },
     {
       "name": "shop.Category",
       "kind": "enum",
-      "location": "shop/shop.md:66:6",
+      "location": "shop/shop.md:192:6",
       "documentation": "A product category.",
       "annotations": [
         "@@hip(\"17\")"
@@ -308,7 +308,7 @@
           ],
           "annotations": [],
           "documentation": "things to eat",
-          "location": "shop/shop.md:67:5"
+          "location": "shop/shop.md:193:5"
         },
         {
           "name": "OTHER",
@@ -318,7 +318,7 @@
           ],
           "annotations": [],
           "documentation": "",
-          "location": "shop/shop.md:68:5"
+          "location": "shop/shop.md:194:5"
         },
         {
           "name": "LEGACY",
@@ -330,7 +330,7 @@
             "@@deprecated"
           ],
           "documentation": "",
-          "location": "shop/shop.md:69:18"
+          "location": "shop/shop.md:195:18"
         },
         {
           "name": "MISC",
@@ -342,7 +342,7 @@
             "@@deprecated"
           ],
           "documentation": "The former catch-all category.\n\nDeprecated because it was never assigned; use `OTHER` instead.",
-          "location": "shop/shop.md:73:18"
+          "location": "shop/shop.md:199:18"
         }
       ],
       "methods": [
@@ -355,7 +355,7 @@
           "declaredIn": "shop.Category",
           "annotations": [],
           "documentation": "Whether this category is about food.",
-          "location": "shop/shop.md:76:10"
+          "location": "shop/shop.md:202:10"
         },
         {
           "name": "byCode",
@@ -376,14 +376,14 @@
             "@@throws(not-found-error)"
           ],
           "documentation": "",
-          "location": "shop/shop.md:78:49"
+          "location": "shop/shop.md:204:49"
         }
       ]
     },
     {
       "name": "shop.Circle",
       "kind": "type",
-      "location": "shop/shop.md:56:1",
+      "location": "shop/shop.md:182:1",
       "documentation": "A circle always has a size.",
       "annotations": [],
       "typeParameters": [],
@@ -400,7 +400,7 @@
             "@@override"
           ],
           "documentation": "",
-          "location": "shop/shop.md:57:28"
+          "location": "shop/shop.md:183:28"
         }
       ],
       "methods": []
@@ -408,7 +408,7 @@
     {
       "name": "shop.Coded",
       "kind": "abstraction",
-      "location": "shop/shop.md:29:13",
+      "location": "shop/shop.md:155:13",
       "documentation": "Something with a numeric code.",
       "annotations": [],
       "typeParameters": [],
@@ -422,7 +422,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:30:17"
+          "location": "shop/shop.md:156:17"
         }
       ],
       "methods": []
@@ -430,7 +430,7 @@
     {
       "name": "shop.Counter",
       "kind": "type",
-      "location": "shop/shop.md:130:1",
+      "location": "shop/shop.md:256:1",
       "documentation": "Not a record: the attribute is mutable.",
       "annotations": [],
       "typeParameters": [],
@@ -444,7 +444,7 @@
             "@@hip(\"1046\")"
           ],
           "documentation": "",
-          "location": "shop/shop.md:131:19"
+          "location": "shop/shop.md:257:19"
         }
       ],
       "methods": []
@@ -452,7 +452,7 @@
     {
       "name": "shop.Derived",
       "kind": "type",
-      "location": "shop/shop.md:144:1",
+      "location": "shop/shop.md:270:1",
       "documentation": "",
       "annotations": [],
       "typeParameters": [],
@@ -468,7 +468,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:141:17"
+          "location": "shop/shop.md:267:17"
         },
         {
           "name": "b",
@@ -478,7 +478,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:145:17"
+          "location": "shop/shop.md:271:17"
         }
       ],
       "methods": []
@@ -486,7 +486,7 @@
     {
       "name": "shop.Entity",
       "kind": "abstraction",
-      "location": "shop/shop.md:14:13",
+      "location": "shop/shop.md:140:13",
       "documentation": "Something with an id.",
       "annotations": [],
       "typeParameters": [
@@ -506,7 +506,7 @@
             "@@nullable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:15:28"
+          "location": "shop/shop.md:141:28"
         }
       ],
       "methods": [
@@ -533,14 +533,14 @@
             "@@finalMethod"
           ],
           "documentation": "",
-          "location": "shop/shop.md:16:24"
+          "location": "shop/shop.md:142:24"
         }
       ]
     },
     {
       "name": "shop.Flag",
       "kind": "enum",
-      "location": "shop/shop.md:81:6",
+      "location": "shop/shop.md:207:6",
       "documentation": "",
       "annotations": [],
       "typeParameters": [],
@@ -561,7 +561,7 @@
           ],
           "annotations": [],
           "documentation": "",
-          "location": "shop/shop.md:82:5"
+          "location": "shop/shop.md:208:5"
         },
         {
           "name": "OFF",
@@ -570,7 +570,7 @@
           ],
           "annotations": [],
           "documentation": "",
-          "location": "shop/shop.md:83:5"
+          "location": "shop/shop.md:209:5"
         }
       ],
       "methods": []
@@ -578,7 +578,7 @@
     {
       "name": "shop.Hash",
       "kind": "type",
-      "location": "shop/shop.md:122:1",
+      "location": "shop/shop.md:248:1",
       "documentation": "A hash; prints itself.",
       "annotations": [],
       "typeParameters": [],
@@ -592,7 +592,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:123:17"
+          "location": "shop/shop.md:249:17"
         }
       ],
       "methods": [
@@ -605,14 +605,14 @@
           "declaredIn": "shop.Hash",
           "annotations": [],
           "documentation": "Hex representation.",
-          "location": "shop/shop.md:126:12"
+          "location": "shop/shop.md:252:12"
         }
       ]
     },
     {
       "name": "shop.Labelled",
       "kind": "abstraction",
-      "location": "shop/shop.md:43:13",
+      "location": "shop/shop.md:169:13",
       "documentation": "Something with a label that can change.",
       "annotations": [],
       "typeParameters": [
@@ -631,7 +631,7 @@
             "@@nullable"
           ],
           "documentation": "the label, if any",
-          "location": "shop/shop.md:44:16"
+          "location": "shop/shop.md:170:16"
         }
       ],
       "methods": []
@@ -639,7 +639,7 @@
     {
       "name": "shop.Listing",
       "kind": "type",
-      "location": "shop/shop.md:149:1",
+      "location": "shop/shop.md:275:1",
       "documentation": "Deferred: refers to an abstraction.",
       "annotations": [],
       "typeParameters": [],
@@ -653,7 +653,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:150:17"
+          "location": "shop/shop.md:276:17"
         }
       ],
       "methods": []
@@ -661,7 +661,7 @@
     {
       "name": "shop.Priced",
       "kind": "abstraction",
-      "location": "shop/shop.md:35:13",
+      "location": "shop/shop.md:161:13",
       "documentation": "Something with a price.",
       "annotations": [
         "@@hip(\"869\")"
@@ -677,7 +677,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:36:17"
+          "location": "shop/shop.md:162:17"
         }
       ],
       "methods": [
@@ -701,14 +701,14 @@
             "@@throws(pricing-error, timeout-error)"
           ],
           "documentation": "Total including tax.",
-          "location": "shop/shop.md:39:50"
+          "location": "shop/shop.md:165:50"
         }
       ]
     },
     {
       "name": "shop.Printer",
       "kind": "type",
-      "location": "shop/shop.md:135:1",
+      "location": "shop/shop.md:261:1",
       "documentation": "Not a record: no attributes.",
       "annotations": [],
       "typeParameters": [],
@@ -724,14 +724,14 @@
           "declaredIn": "shop.Printer",
           "annotations": [],
           "documentation": "",
-          "location": "shop/shop.md:136:10"
+          "location": "shop/shop.md:262:10"
         }
       ]
     },
     {
       "name": "shop.Product",
       "kind": "type",
-      "location": "shop/shop.md:21:1",
+      "location": "shop/shop.md:147:1",
       "documentation": "A product.",
       "annotations": [
         "@@finalType"
@@ -750,7 +750,7 @@
             "@@override"
           ],
           "documentation": "",
-          "location": "shop/shop.md:22:28"
+          "location": "shop/shop.md:148:28"
         },
         {
           "name": "name",
@@ -761,7 +761,7 @@
             "@@maxLength(40)"
           ],
           "documentation": "",
-          "location": "shop/shop.md:23:33"
+          "location": "shop/shop.md:149:33"
         },
         {
           "name": "price",
@@ -771,7 +771,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:24:17"
+          "location": "shop/shop.md:150:17"
         }
       ],
       "methods": [
@@ -798,7 +798,7 @@
             "@@finalMethod"
           ],
           "documentation": "",
-          "location": "shop/shop.md:16:24"
+          "location": "shop/shop.md:142:24"
         },
         {
           "name": "related",
@@ -823,14 +823,14 @@
             "@@hip(\"869\")"
           ],
           "documentation": "",
-          "location": "shop/shop.md:25:66"
+          "location": "shop/shop.md:151:66"
         }
       ]
     },
     {
       "name": "shop.Shape",
       "kind": "abstraction",
-      "location": "shop/shop.md:49:13",
+      "location": "shop/shop.md:175:13",
       "documentation": "A shape; the set of shapes is closed.",
       "annotations": [
         "@@sealed(Circle, Square)"
@@ -847,7 +847,7 @@
             "@@nullable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:50:28"
+          "location": "shop/shop.md:176:28"
         }
       ],
       "methods": [
@@ -862,14 +862,14 @@
             "@@static"
           ],
           "documentation": "",
-          "location": "shop/shop.md:52:20"
+          "location": "shop/shop.md:178:20"
         }
       ]
     },
     {
       "name": "shop.Square",
       "kind": "type",
-      "location": "shop/shop.md:61:1",
+      "location": "shop/shop.md:187:1",
       "documentation": "A square with a price.",
       "annotations": [],
       "typeParameters": [],
@@ -887,7 +887,7 @@
             "@@nullable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:50:28"
+          "location": "shop/shop.md:176:28"
         },
         {
           "name": "price",
@@ -897,7 +897,7 @@
             "@@immutable"
           ],
           "documentation": "",
-          "location": "shop/shop.md:36:17"
+          "location": "shop/shop.md:162:17"
         }
       ],
       "methods": [
@@ -921,14 +921,14 @@
             "@@throws(pricing-error, timeout-error)"
           ],
           "documentation": "Total including tax.",
-          "location": "shop/shop.md:39:50"
+          "location": "shop/shop.md:165:50"
         }
       ]
     },
     {
       "name": "shop.money.Money",
       "kind": "type",
-      "location": "core/money.md:12:1",
+      "location": "core/money.md:31:1",
       "documentation": "An amount of money.",
       "annotations": [
         "@@hip(\"17\")"
@@ -945,7 +945,7 @@
             "@@min(-1_000_000_000_000_000_000)"
           ],
           "documentation": "the amount in cents",
-          "location": "core/money.md:13:51"
+          "location": "core/money.md:32:51"
         },
         {
           "name": "timeout",
@@ -957,7 +957,7 @@
             "@@hip(\"1046\")"
           ],
           "documentation": "",
-          "location": "core/money.md:14:42"
+          "location": "core/money.md:33:42"
         }
       ],
       "methods": []
@@ -965,7 +965,7 @@
     {
       "name": "shop.money.Plan",
       "kind": "enum",
-      "location": "core/money.md:17:6",
+      "location": "core/money.md:36:6",
       "documentation": "",
       "annotations": [],
       "typeParameters": [],
@@ -1000,7 +1000,7 @@
           ],
           "annotations": [],
           "documentation": "",
-          "location": "core/money.md:18:5"
+          "location": "core/money.md:37:5"
         },
         {
           "name": "PREMIUM",
@@ -1013,7 +1013,7 @@
             "@@hip(\"540\")"
           ],
           "documentation": "",
-          "location": "core/money.md:19:18"
+          "location": "core/money.md:38:18"
         }
       ],
       "methods": []
@@ -1047,7 +1047,7 @@
         "@@hip(\"869\")"
       ],
       "documentation": "",
-      "location": "shop/shop.md:156:31"
+      "location": "shop/shop.md:282:31"
     }
   ],
   "constants": [
@@ -1059,7 +1059,7 @@
         "@@hip(\"540\")"
       ],
       "documentation": "",
-      "location": "shop/shop.md:154:1"
+      "location": "shop/shop.md:280:1"
     }
   ]
 }

@@ -8,6 +8,60 @@ single message by its sequence number. A `TopicMessage` carries the consensus ti
 sequence number of the message; messages that were submitted in several chunks carry `ChunkInfo` describing the
 chunk.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class Topic {
+        +topicId: Address
+        +adminAuthority: Authority?
+        +submitAuthority: Authority?
+        +feeScheduleAuthority: Authority?
+        +autoRenewAccount: AccountId?
+        +autoRenewPeriod: seconds?
+        +createdTimestamp: zonedDateTime?
+        +customFeesCreatedTimestamp: zonedDateTime?
+        +deleted: bool?
+        +memo: string
+        +fixedFees: list~FixedFee~
+        +feeExemptAuthorities: list~Authority~
+        +timestamp: TimestampRange
+    }
+
+    class ChunkInfo {
+        +initialTransactionId: TransactionId
+        +nonce: int32
+        +number: int32
+        +total: int32
+        +scheduled: bool
+    }
+
+    class TopicMessage {
+        +chunkInfo: ChunkInfo?
+        +consensusTimestamp: zonedDateTime
+        +message: bytes
+        +payerAccountId: AccountId
+        +runningHash: bytes
+        +runningHashVersion: int32
+        +sequenceNumber: int64
+        +topicId: Address
+    }
+
+    class TopicRepository {
+        <<abstraction>>
+        +findById(topicId: Address) Topic?
+        +getMessages(topicId: Address) Page~TopicMessage~
+        +getMessages(topicId: Address, limit: int32?, order: Order?, sequenceNumber: int64?, timestamp: list~string~) Page~TopicMessage~
+        +getMessageBySequenceNumber(topicId: Address, sequenceNumber: int64) TopicMessage?
+        +getMessageByTimestamp(timestamp: zonedDateTime) TopicMessage?
+    }
+
+    TopicMessage --> ChunkInfo : chunkInfo
+```
+
 ## Design Notes
 
 Deviations from the mirror node REST API (see the Design Notes of [`mirror-node.md`](mirror-node.md)):

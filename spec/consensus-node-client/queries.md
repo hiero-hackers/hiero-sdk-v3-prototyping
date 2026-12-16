@@ -49,6 +49,42 @@ The returned price is a snapshot, not a reservation — the price may change bef
 If you only need the payload, read `.value`: `query.submit(client).value`. Use the envelope when you need the
 metadata, for example for billing or auditing.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class QueryResponse~T~ {
+        +value: T
+        +answeredBy: AccountId
+    }
+
+    class PaidQueryResponse~T~ {
+        +cost: NativeToken~ANY, ANY~
+    }
+
+    class Query~Result, Response~ {
+        <<abstraction>>
+    }
+
+    class FreeQuery~Result~ {
+        <<abstraction>>
+    }
+
+    class PaidQuery~Result~ {
+        <<abstraction>>
+        +maxQueryPayment: NativeToken~ANY, ANY~?
+        +getCost(client: HieroClient~ANY~) NativeToken~ANY, ANY~
+    }
+
+    QueryResponse <|-- PaidQueryResponse
+    Submittable <|-- Query
+    Query <|-- FreeQuery
+    Query <|-- PaidQuery
+```
+
 ## Design Notes
 
 The query is paid by the client's operator; see

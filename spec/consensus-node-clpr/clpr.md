@@ -27,6 +27,60 @@ them with the client as a `TransactionStatusSupport`; without this module, an an
 with the client as a `RequestTypeSupport`; without this module, the SDK does not know them, and the fee schedule
 leaves out their prices.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    %% Generated from the API schema by 'metalang diagrams'. Do not edit.
+    direction TB
+
+    class ClprThrottles {
+        +maxMessagesPerBundle: uint32
+        +maxMessagePayloadBytes: uint32
+        +maxGasPerMessage: uint64
+        +maxQueueDepth: uint32
+        +maxSyncBytes: uint64
+        +maxLocalEndpoints: uint32
+        +maxPeerEndpoints: uint32
+    }
+
+    class ClprTransactionStatus {
+        <<enumeration>>
+        CLPR_NOT_ENABLED
+        INVALID_CLPR_CONFIGURATION
+        CLPR_CHAIN_ID_IMMUTABLE
+        CLPR_TOO_MANY_SEED_ENDPOINTS
+        CLPR_INVALID_SEED_ENDPOINT
+        CLPR_CHANNEL_ALREADY_EXISTS
+        CLPR_INVALID_SIGNATURE
+        CLPR_INVALID_VERIFIER_CONTRACT
+        CLPR_VERIFIER_CONFIG_FAILED
+        CLPR_COMMITMENT_MISMATCH
+        CLPR_CHANNEL_NOT_FOUND
+        CLPR_INVALID_CHANNEL_STATUS
+        ... 24 more
+    }
+
+    class ClprRequestType {
+        <<enumeration>>
+        CLPR_UPDATE_LEDGER_CONFIGURATION
+        CLPR_REGISTER_CHANNEL
+        CLPR_COMPLETE_CHANNEL
+        CLPR_CLOSE_CHANNEL
+        CLPR_GET_LEDGER_CONFIGURATION
+        CLPR_SUBMIT_BUNDLE
+        CLPR_REDACT_MESSAGE
+        CLPR_REGISTER_CONNECTOR
+        CLPR_DEREGISTER_CONNECTOR
+        CLPR_COMPLETE_CONNECTOR
+        CLPR_ENDPOINT_PUBLICATION
+        CLPR_GET_ENDPOINT_MANIFEST
+    }
+
+    TransactionStatus <|-- ClprTransactionStatus
+    RequestType <|-- ClprRequestType
+```
+
 ## Design Notes
 
 - **Own module for an optional service.** CLPR is disabled on a ledger by default (`clpr.enabled=false`) and only few
