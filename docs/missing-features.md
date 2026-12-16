@@ -175,17 +175,16 @@ parameterised over a type-specific part (e.g. `Record<$$Receipt, $$Extras>`) for
 
 ## 5. `enterprise` service layer
 
+Every service of the v2 table has landed (`ScheduleService`, `AllowanceService`, `StakingService`, `BatchService`,
+`AirdropService`, and the extensions of the account, token, NFT, topic and contract services). What is left depends on
+features that the consensus node client does not have yet:
+
 | Service / method | State |
 | --- | --- |
-| **ScheduleService** (create / sign / delete + long-term) | missing |
-| **AllowanceService** (HBAR / token / NFT approve + delete) | missing |
-| **StakingService** (stake to node / account, decline reward, claim rewards) | missing |
-| **BatchService** (HIP-551 atomic batch across service calls) | missing |
-| **HooksService** (HIP-1195) | missing |
-| **TopicService**: `updateTopic()`, `subscribeWithFilter()`, topic custom fees (HIP-991) | missing |
-| **TokenService**: custom fees, pause / unpause, freeze / unfreeze, KYC, wipe, fee-schedule update, NFT updates, airdrop / claim / cancel / reject | missing |
-| **AccountService**: `transferHbar()`, auto account creation via a transfer | missing |
-| **SmartContractService**: update / delete, Ethereum transactions | missing |
+| **HooksService** (HIP-1195) | deferred with the hooks of the consensus node client (§1.7) |
+| **TokenService** / **NftService**: custom fees on creation, fee-schedule update | blocked on the write-side custom fees (§3.3) |
+| **TopicService**: custom fees (HIP-991) on creation, update and message submit | blocked on the write-side custom fees (§3.3) |
+| **ScheduleService**: custom fee limits (HIP-991) | blocked on the write-side custom fees (§3.3) |
 
 **The flows of v2.** A v2 `*Flow` combines several transactions or queries into one call. V3 has no flows in
 `consensusnode.*`; every one of them belongs to the enterprise layer:
@@ -193,13 +192,15 @@ parameterised over a type-specific part (e.g. `Record<$$Receipt, $$Extras>`) for
 | v2 flow | What it does | Enterprise counterpart |
 | --- | --- | --- |
 | `ContractCreateFlow` | uploads the bytecode to a file, creates the contract, deletes the file | `SmartContractService.createContract(contents: bytes, …)` |
-| `EthereumFlow` | moves call data that is too large for the transaction into a file | missing (**SmartContractService**: Ethereum transactions) |
-| `TokenRejectFlow` | rejects tokens / NFTs and dissociates them in one call (two transactions) | missing (`TokenService` / `NftService` have `dissociate…`, no reject) |
-| `AccountInfoFlow` | verifies a signature (or a signed transaction) with the key from `AccountInfoQuery` | missing |
+| `EthereumFlow` | moves call data that is too large for the transaction into a file | `SmartContractService.executeEthereumTransaction(…)` |
+| `TokenRejectFlow` | rejects tokens / NFTs and dissociates them in one call (two transactions) | `FungibleTokenService.rejectTokenAndDissociate(…)`, `NftService.rejectNftsAndDissociate(…)` |
+| `AccountInfoFlow` | verifies a signature (or a signed transaction) with the key from `AccountInfoQuery` | `AccountService.verifySignature(…)` for a message; the variant for a signed transaction is missing |
 
 Open in the `## Questions & Comments` of [`service.md`](../spec/enterprise/service.md): cross-process propagation of
 the consistency token (`exportConsistencyToken` / `importConsistencyToken`), a dedicated `consistency-timeout-error`,
-and what `createService(session)` needs from a `Session`.
+what `createService(session)` needs from a `Session`, and signers other than the operator. Open in
+[`service-batch.md`](../spec/enterprise/service-batch.md): batching the calls of the other services instead of
+transactions of the consensus node client.
 
 ---
 
@@ -260,7 +261,7 @@ paid queries can be revisited now (ADR-0002).
    typed conditions.
 5. **Client / infrastructure:** logger, address-book refresh, shard / realm persistence, client-wide payment and fee
    defaults, `Mnemonic`.
-6. **Enterprise:** the missing services (§5).
+6. **Enterprise:** the custom fees and hooks of the services (§5), once the consensus node client has them.
 7. **Deferred:** hooks (HIP-1195, §1.7) — not in use on mainnet; a first proposal exists in
    [`hooks-analysis.md`](proposals/hooks-analysis.md).
 

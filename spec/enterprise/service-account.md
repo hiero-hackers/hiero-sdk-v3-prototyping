@@ -6,8 +6,22 @@
 `Authority` and can be funded with an initial balance; the operator account of the `Session` pays for the
 transactions. `AccountInformation` describes an account with its balance and its current authority.
 
-Staking is not part of the service: to create an account that is staked to another account or to a node, use
-`AccountCreateTransaction` of the consensus node client.
+`transferHbar` transfers an amount of the native token to another account, from the operator account or from another
+account. `createAccountByTransfer` creates an account by transferring to an alias: a public key or an EVM address that
+no account uses yet. `verifySignature` checks a signature against the key of an account.
+
+Staking is not part of the service: `StakingService` stakes an account to a node or to another account.
+
+`rule:account-by-transfer` `createAccountByTransfer` transfers the amount from the operator account to the `AccountId`
+in its alias form (`alias` or `evmAddress` set, no number), and the network creates the account as a child
+transaction of the transfer. The method returns the id of the new account in its number form, read from the receipt of
+the child transaction. An account created for a public key is controlled by that key; one created for an EVM address
+is a *hollow* account without a key until it signs its first transaction with the key of the address.
+
+`rule:signature-verification` `verifySignature` reads the authority of the account from the Mirror Node and returns
+whether the signature is a valid signature of the message by the public key of that authority. It fails with a
+`service-error` if the authority of the account is not a single public key (`PublicKeyAuthority`), or if the account
+has no authority.
 
 ## API Schema
 
@@ -57,6 +71,19 @@ AccountService {
   @@throws(service-error) void updateAccountAuthority(accountId: AccountId, newAuthority: Authority, oldAuthority: Authority)
 
   @@throws(service-error) void deleteAccount(account: AccountId)
+
+  // Transfers the amount of the native token from the operator account to the recipient.
+  @@throws(service-error) void transferHbar(toAccountId: AccountId, amount: NativeToken<ANY, ANY>)
+
+  // Transfers the amount of the native token from one account to another; the sending account must sign.
+  @@throws(service-error) void transferHbar(fromAccountId: AccountId, toAccountId: AccountId, amount: NativeToken<ANY, ANY>)
+
+  // Creates an account by transferring the amount from the operator account to an alias (a public key or an EVM
+  // address in the alias form of AccountId) and returns the id of the new account.
+  @@throws(service-error) AccountId createAccountByTransfer(alias: AccountId, amount: NativeToken<ANY, ANY>)
+
+  // Returns true if the signature is a valid signature of the message by the key of the account.
+  @@throws(service-error) bool verifySignature(accountId: AccountId, message: bytes, signature: bytes)
 
   @@throws(service-error) AccountInformation findById(account: AccountId)
 
@@ -138,5 +165,12 @@ test "account parameters keep the values they are created with" {
   `NativeToken<ANY, ANY>`, but the Java implementation can only read and write `Hbar`; the native token of a
   non-Hedera network fails. How does a service learn which `NativeToken` implementation the network of its session
   uses (e.g. from the `NetworkSetting`)?
+- **`createAccountByTransfer` and an alias that is already used.** If the alias belongs to an existing account, the
+  transfer goes to that account and no child transaction exists. Should the method then return the id of the existing
+  account, or fail? — open
+- **`verifySignature` and an authority of several keys.** A signature of one key cannot fulfil an `AuthorityList` with a
+  threshold above 1, and a `ContractAuthority` has no key. Should the method accept a map of signatures per public key
+  and evaluate the whole authority (as the network does), or stay limited to a single key? The V2 `AccountInfoFlow`
+  supports a single key only. — open
 - **`oldAuthority` of `updateAccountAuthority` is unused.** It cannot be used for signing, because an `Authority` holds
   no private key; see the open item about operator-only signing in [`service.md`](service.md).

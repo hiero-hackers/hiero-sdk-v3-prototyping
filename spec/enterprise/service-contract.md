@@ -18,8 +18,22 @@ types. Arguments are `AbiValue`s, which know their type (`AbiUint{value: 1000, b
   nothing is changed or paid for. Use it for `view` and `pure` functions.
 - `estimateGas` returns the gas a call of the function needs, also computed by the Mirror Node.
 
-The values a function returned are decoded with the result types of its `AbiFunction`; a function described without
-result types returns only the raw result.
+`rule:decoded-result` `executeFunction` and `callFunction` return the values of a function decoded with the result types
+of its `AbiFunction` (`AbiFunction.decodeResult`), never the encoded data. A function described without result types
+returns no values. Data that is no valid encoding of the result types fails the call with a `service-error`; the
+transaction of `executeFunction` has executed nevertheless.
+
+`updateContract` changes a contract and `deleteContract` deletes it; both need its admin authority. A deleted
+contract's remaining balance of the native token goes to the operator account or to the given account.
+
+`executeEthereumTransaction` submits a signed Ethereum transaction (EIP-155, EIP-2930 or EIP-1559, RLP-encoded), as an
+Ethereum wallet creates it. The operator of the session pays the fee of the consensus node; the signer of the
+Ethereum transaction pays its gas, up to `maxGasAllowance` paid by the operator if the signer's balance is not enough.
+
+`rule:large-ethereum-data` An Ethereum transaction of at most `SmartContractServiceConfig.maxEthereumDataBytes` bytes is
+submitted as it is. For a larger one, the service stores its call data in a file, as hexadecimal text, and submits
+the Ethereum transaction without call data and with the id of that file. The file is created as `FileService` creates
+files, so call data larger than one transaction is written in several.
 
 `rule:default-gas` `executeFunction`, and `createContract` without a `gas` in its `ContractCreateParams`, let the
 transaction use `SmartContractServiceConfig.defaultGas` (by default 5,000,000). Set it with
@@ -33,10 +47,17 @@ transaction use `SmartContractServiceConfig.defaultGas` (by default 5,000,000). 
   [ADR-0015](../../docs/adr/0015-evm-generic-types-in-a-namespace-without-imports.md).
 - **Results are decoded with the result types.** ABI-encoded return data carries no type information, so the values
   can only be decoded if the result types are known; they come from `AbiFunction.outputs`, not from the result.
+- **No encoded result data.** The ABI model of `evm` describes every result type (tuples and arrays included), so a
+  caller who knows what a function returns gets it decoded, and one who does not could not use the bytes either. The
+  results therefore hold no encoded data, which leaves one way to read a result. The encoded data is available from
+  the lower-level APIs: the contract call of the Mirror Node client and the record of a `ContractExecuteTransaction`.
 - **The default gas is a setting of the service.** Like the chunk size of `TopicServiceConfig`, it belongs to the
   service, which a framework integration creates once and configures from the application's properties. The default
   of 5,000,000 is the `DEFAULT_GAS` of Hiero Enterprise Java (`ProtocolLayerClientImpl`), which uses it for contract
   creations and calls alike.
+- **Ethereum transactions come signed.** The service does not build or sign Ethereum transactions; an Ethereum wallet
+  or library does. Moving large call data into a file is the part the V2 SDKs offer as `EthereumFlow`; its limit of
+  5120 bytes (`MAX_ETHEREUM_DATA_SIZE` of the V2 Java SDK) is the default of `maxEthereumDataBytes`.
 - **No `@@oneOf` in the parameters.** Where the bytecode comes from is chosen by the overload of `createContract`, not
   by two exclusive fields of `ContractCreateParams`.
 
@@ -55,14 +76,12 @@ requires {Session} from enterprise.service
 @@finalType
 ContractCallResult {
     @@immutable @@default([]) values: list<AbiValue>   // the returned values, decoded with the result types of the function
-    @@immutable result: bytes                          // the returned data, ABI-encoded
 }
 
 // The result of a call of a function in a transaction.
 @@finalType
 ContractExecuteResult {
     @@immutable @@default([]) values: list<AbiValue>   // the returned values, decoded with the result types of the function
-    @@immutable result: bytes                          // the returned data, ABI-encoded
     @@immutable gasUsed: uint64                        // the gas the call used
 }
 
@@ -86,6 +105,21 @@ ContractCreateParams {
     // The renewal period applied when the expiration approaches; the network default if absent.
     @@immutable @@nullable autoRenewPeriod: seconds
     // The account that pays for the renewal.
+    @@immutable @@nullable autoRenewAccount: AccountId
+    @@immutable @@nullable maxAutomaticTokenAssociations: int32
+}
+
+// The changes of a contract: every value that is set replaces the current one, every value that is absent stays as
+// it is. Requires the admin authority of the contract; a contract without one can only be extended (expirationTime).
+@@finalType
+ContractUpdateParams {
+    // The new admin authority; the old and the new one must sign.
+    @@immutable @@nullable adminAuthority: Authority
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") contractMemo: string
+    // A later expiration time; it cannot be earlier than the current one.
+    @@immutable @@nullable expirationTime: zonedDateTime
+    @@immutable @@nullable autoRenewPeriod: seconds
+    // The new account that pays for the renewal; it must sign.
     @@immutable @@nullable autoRenewAccount: AccountId
     @@immutable @@nullable maxAutomaticTokenAssociations: int32
 }
@@ -117,6 +151,22 @@ SmartContractService {
     // The gas a call of the function with the arguments needs, estimated by the Mirror Node.
     @@throws(service-error) int64 estimateGas(contractId: ContractId, function: AbiFunction, arguments: AbiValue...)
 
+    // Change the contract (requires the admin authority)
+    @@throws(service-error) void updateContract(contractId: ContractId, params: ContractUpdateParams)
+
+    // Delete the contract (requires the admin authority); its remaining balance goes to the operator account
+    @@throws(service-error) void deleteContract(contractId: ContractId)
+
+    // Delete the contract (requires the admin authority); its remaining balance goes to the given account
+    @@throws(service-error) void deleteContract(contractId: ContractId, transferAccountId: AccountId)
+
+    // Submit a signed, RLP-encoded Ethereum transaction; returns the contract that was created or called, if any
+    @@throws(service-error) @@nullable ContractId executeEthereumTransaction(@@minSize(1) ethereumData: bytes)
+
+    // The same, with the most the operator pays for the gas if the balance of the signer is not enough
+    @@throws(service-error) @@nullable ContractId executeEthereumTransaction(@@minSize(1) ethereumData: bytes,
+            maxGasAllowance: NativeToken<ANY, ANY>)
+
     // Return the contract information for the given contract id
     @@throws(service-error) @@nullable Contract findById(contractId: ContractId)
 
@@ -129,6 +179,10 @@ SmartContractService {
 SmartContractServiceConfig {
     // The gas of executeFunction, and of createContract when its ContractCreateParams set none.
     @@immutable @@default(5_000_000) @@min(1) defaultGas: int64
+
+    // The largest Ethereum transaction that executeEthereumTransaction submits as it is; the call data of a larger
+    // one is stored in a file.
+    @@immutable @@default(5120) @@min(1) maxEthereumDataBytes: int32
 }
 
 // Creates the service for the given session, with the default settings. With a framework integration the service is
@@ -153,11 +207,14 @@ instance Contract = Contract{contractId: DEFAULT}
 
 // The default settings of the contract service.
 instance SmartContractServiceConfig = SmartContractServiceConfig{}
+
+// The changes of a contract that change nothing.
+instance ContractUpdateParams = ContractUpdateParams{}
 ```
 
 ## Testing
 
-Tests of `ContractCreateParams`, `Contract` and `SmartContractServiceConfig`. The methods of `SmartContractService` talk to the network and are not
+Tests of `ContractCreateParams`, `ContractUpdateParams`, `Contract` and `SmartContractServiceConfig`. The methods of `SmartContractService` talk to the network and are not
 unit-tested here; the encoding of the arguments and the decoding of the results are tested with the types of `evm`. A
 violation of `@@min` is rejected with `invalid-argument-error`; the length of the memo is limited by the network, not by
 the SDK (`@@configuredByNetwork`).
@@ -270,6 +327,66 @@ test "a default gas below 1 is rejected" {
     @@expectThrows(invalid-argument-error)
     SmartContractServiceConfig{defaultGas: 0}
 }
+
+// Source: this spec (`rule:large-ethereum-data`); the V2 Java SDK (EthereumFlow.MAX_ETHEREUM_DATA_SIZE = 5120).
+@@testId("the-contract-service-submits-ethereum-transactions-up-to-5120-bytes-as-they-are-by-default")
+@@rule("large-ethereum-data")
+test "the contract service submits Ethereum transactions up to 5120 bytes as they are by default" {
+    // when
+    let config = SmartContractServiceConfig{}
+
+    // then
+    assertEquals(expected: 5120, actual: config.maxEthereumDataBytes)
+    assertEquals(expected: 1, actual: SmartContractServiceConfig{maxEthereumDataBytes: 1}.maxEthereumDataBytes)
+}
+
+// Source: this spec (@@min(1) of maxEthereumDataBytes).
+@@testId("a-maximum-ethereum-data-size-below-1-is-rejected")
+test "a maximum Ethereum data size below 1 is rejected" {
+    // when / then
+    @@expectThrows(invalid-argument-error)
+    SmartContractServiceConfig{maxEthereumDataBytes: 0}
+}
+
+// Source: this spec (ContractUpdateParams: "every value that is absent stays as it is").
+@@testId("contract-update-parameters-without-values-change-nothing")
+test "contract update parameters without values change nothing" {
+    // when
+    let params = DEFAULT(ContractUpdateParams)
+
+    // then
+    assertNull(actual: params.adminAuthority)
+    assertNull(actual: params.contractMemo)
+    assertNull(actual: params.expirationTime)
+    assertNull(actual: params.autoRenewPeriod)
+    assertNull(actual: params.autoRenewAccount)
+    assertNull(actual: params.maxAutomaticTokenAssociations)
+}
+
+// Source: the ContractUpdateTransaction unit tests of the Java (ContractUpdateTransactionTest) and Python
+// (contract_update_transaction_test.py) SDKs: every value that is set is read back unchanged. The expiration time is
+// Instant.ofEpochSecond(1554158542) of the Java tests, converted exactly to 2019-04-01T22:42:22Z, the auto-renew period
+// the one of the contract creation test above (36000 seconds).
+@@testId("contract-update-parameters-keep-the-values-they-are-created-with")
+test "contract update parameters keep the values they are created with" {
+    // given
+    let authority = DEFAULT(Authority)
+    let account = DEFAULT(AccountId)
+    let expirationTime = toZonedDateTime(text: "2019-04-01T22:42:22Z")
+    let autoRenewPeriod = toSeconds(value: 36000)
+
+    // when
+    let params = ContractUpdateParams{adminAuthority: authority, contractMemo: "memo", expirationTime: expirationTime,
+            autoRenewPeriod: autoRenewPeriod, autoRenewAccount: account, maxAutomaticTokenAssociations: 10}
+
+    // then
+    assertEquals(expected: authority, actual: params.adminAuthority)
+    assertEquals(expected: "memo", actual: params.contractMemo)
+    assertEquals(expected: expirationTime, actual: params.expirationTime)
+    assertEquals(expected: autoRenewPeriod, actual: params.autoRenewPeriod)
+    assertEquals(expected: account, actual: params.autoRenewAccount)
+    assertEquals(expected: 10, actual: params.maxAutomaticTokenAssociations)
+}
 ```
 
 ## Questions & Comments
@@ -298,3 +415,10 @@ test "a default gas below 1 is rejected" {
 - **Who is the sender of `callFunction`?** The Mirror Node simulates the call without a sender unless one is given, so a
   function that depends on `msg.sender` returns another result than in a transaction. Should the operator of the
   session be the sender?
+
+- **The call data file of a large Ethereum transaction stays.** `rule:large-ethereum-data` creates a file that is no
+  longer needed once the transaction has executed, and the operator pays for it until it expires. Should the service
+  delete it afterwards (as the V2 `ContractCreateFlow` does with its bytecode file)? — open
+- **`executeEthereumTransaction` returns only the contract id.** The result data, the gas used and the hash of the
+  Ethereum transaction are in the record, not in the receipt. Should the method return a result like
+  `ContractExecuteResult`, at the cost of a paid record query or a Mirror Node read? — open

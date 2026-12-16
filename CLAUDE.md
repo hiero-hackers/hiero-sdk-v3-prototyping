@@ -160,7 +160,8 @@ spec/                           # The actual V3 public-API specifications, writt
                                 #   subscriptions; a Block is its items as kind + protobuf bytes, only header and
                                 #   footer are typed; BlockNode is in ledger
   enterprise/                   # High-level "service" layer on top of the raw SDK for app/framework integration
-                                #   (enterprise.service.*: account, contract, file, nft, token, topic)
+                                #   (enterprise.service.*: account, airdrop, allowance, batch, contract, file, nft,
+                                #   schedule, staking, token, topic)
 
 scripts/                        # generate-<lang>.sh / generate-all.sh (generate + build), clean.sh, tck-java.sh,
                                 #   tck-ts.sh; documented in scripts/README.md

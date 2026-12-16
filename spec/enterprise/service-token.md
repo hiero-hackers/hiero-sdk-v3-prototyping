@@ -7,6 +7,21 @@ minting, burning, transfers and lookups of token information and balances. Token
 (shard.realm.num), accounts by an `AccountId`. Amounts are given in the token's smallest unit. A token that should
 support minting and burning later must be created with a supply authority.
 
+A token is managed with the authorities it was created with: `updateToken` and `deleteToken` need the admin
+authority, `freezeToken` and `unfreezeToken` the freeze authority, `grantTokenKyc` and `revokeTokenKyc` the KYC
+authority, `pauseToken` and `unpauseToken` the pause authority, and `wipeToken` the wipe authority. A frozen account
+cannot send or receive the token, an account without KYC neither if the token has a KYC authority, and a paused token
+cannot be used by anybody until it is unpaused.
+
+`airdropToken` sends units to an account even if it is not associated with the token: the units are transferred at
+once if the account can take them, otherwise they wait until the receiver claims them (`AirdropService`).
+`rejectToken` sends the whole balance of tokens back to their treasuries, for example tokens that were airdropped
+without being wanted; `rejectTokenAndDissociate` also removes the association.
+
+`rule:reject-and-dissociate` `rejectTokenAndDissociate` submits a `TokenRejectTransaction` for the whole balance of the
+operator account of every given token, and after it has succeeded a `TokenDissociateTransaction` of these tokens. The
+two transactions are not atomic: if the dissociation fails, the tokens stay rejected.
+
 ## API Schema
 
 ```
@@ -67,6 +82,33 @@ TokenCreateParams {
     @@immutable @@nullable metadataAuthority: Authority
 }
 
+// The changes of a token: every value that is set replaces the current one, every value that is absent stays as it
+// is. An authority can only be replaced if the token was created with one.
+@@finalType
+TokenUpdateParams {
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxTokenNameUtf8Bytes") name: string
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxSymbolUtf8Bytes") symbol: string
+    // The new treasury; the old and the new treasury must sign.
+    @@immutable @@nullable treasuryAccountId: AccountId
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") tokenMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes
+    // A later expiration time; it cannot be earlier than the current one.
+    @@immutable @@nullable expirationTime: zonedDateTime
+    @@immutable @@nullable autoRenewPeriod: seconds
+    // The new account that pays for the renewal; it must sign.
+    @@immutable @@nullable autoRenewAccount: AccountId
+
+    // The new authorities; each must sign.
+    @@immutable @@nullable adminAuthority: Authority
+    @@immutable @@nullable supplyAuthority: Authority
+    @@immutable @@nullable kycAuthority: Authority
+    @@immutable @@nullable freezeAuthority: Authority
+    @@immutable @@nullable wipeAuthority: Authority
+    @@immutable @@nullable pauseAuthority: Authority
+    @@immutable @@nullable feeScheduleAuthority: Authority
+    @@immutable @@nullable metadataAuthority: Authority
+}
+
 FungibleTokenService {
 
     // Create a fungible token and return its id. The treasury defaults to the operator account; a supply authority
@@ -99,6 +141,45 @@ FungibleTokenService {
     // Transfer units from a specific account to a recipient
     @@throws(service-error) void transferToken(tokenId: Address, fromAccountId: AccountId, toAccountId: AccountId, amount: int64)
 
+    // Change the token (requires the admin authority)
+    @@throws(service-error) void updateToken(tokenId: Address, params: TokenUpdateParams)
+
+    // Delete the token (requires the admin authority); the balances stay but can no longer be used
+    @@throws(service-error) void deleteToken(tokenId: Address)
+
+    // Freeze the token for an account, which can then neither send nor receive it (requires the freeze authority)
+    @@throws(service-error) void freezeToken(tokenId: Address, accountId: AccountId)
+
+    // Unfreeze the token for an account (requires the freeze authority)
+    @@throws(service-error) void unfreezeToken(tokenId: Address, accountId: AccountId)
+
+    // Grant KYC of the token to an account (requires the KYC authority)
+    @@throws(service-error) void grantTokenKyc(tokenId: Address, accountId: AccountId)
+
+    // Revoke KYC of the token from an account (requires the KYC authority)
+    @@throws(service-error) void revokeTokenKyc(tokenId: Address, accountId: AccountId)
+
+    // Pause the token: nobody can use it until it is unpaused (requires the pause authority)
+    @@throws(service-error) void pauseToken(tokenId: Address)
+
+    // Unpause the token (requires the pause authority)
+    @@throws(service-error) void unpauseToken(tokenId: Address)
+
+    // Remove units from an account other than the treasury; returns the new total supply (requires the wipe
+    // authority)
+    @@throws(service-error) int64 wipeToken(tokenId: Address, accountId: AccountId, @@min(1) amount: int64)
+
+    // Send units from the operator account to an account whether or not it is associated with the token; they wait
+    // for the receiver to claim them if it cannot take them at once
+    @@throws(service-error) void airdropToken(tokenId: Address, toAccountId: AccountId, @@min(1) amount: int64)
+
+    // Send the whole balance of the operator account of the tokens back to their treasuries
+    @@throws(service-error) void rejectToken(tokenIds: Address...)
+
+    // Send the whole balance of the operator account of the tokens back to their treasuries and remove the
+    // association
+    @@throws(service-error) void rejectTokenAndDissociate(tokenIds: Address...)
+
     // Return the full token information for the given token id
     @@throws(service-error) @@nullable TokenInfo findById(tokenId: Address)
 
@@ -123,11 +204,14 @@ FungibleTokenService createService(session: Session)
 ```
 // The parameters of a token with only the required name and symbol.
 instance TokenCreateParams = TokenCreateParams{name: "Token Name", symbol: "TKN"}
+
+// The changes of a token that change nothing.
+instance TokenUpdateParams = TokenUpdateParams{}
 ```
 
 ## Testing
 
-Tests of `TokenCreateParams`. The methods of `FungibleTokenService` talk to the network and are not unit-tested here.
+Tests of `TokenCreateParams` and `TokenUpdateParams`. The methods of `FungibleTokenService` talk to the network and are not unit-tested here.
 A value that violates a validation annotation (`@@min`) is rejected with `invalid-argument-error`; the lengths of name,
 symbol, memo and metadata are limited by the network, not by the SDK (`@@configuredByNetwork`).
 
@@ -247,6 +331,69 @@ test "a finite token rejects a max supply of 0" {
     TokenCreateParams{name: "Token Name", symbol: "TKN", supplyType: TokenSupplyType.FINITE, maxSupply: 0}
 }
 
+// Source: this spec (TokenUpdateParams: "every value that is absent stays as it is").
+@@testId("token-update-parameters-without-values-change-nothing")
+test "token update parameters without values change nothing" {
+    // when
+    let params = DEFAULT(TokenUpdateParams)
+
+    // then
+    assertNull(actual: params.name)
+    assertNull(actual: params.symbol)
+    assertNull(actual: params.treasuryAccountId)
+    assertNull(actual: params.tokenMemo)
+    assertNull(actual: params.metadata)
+    assertNull(actual: params.expirationTime)
+    assertNull(actual: params.autoRenewPeriod)
+    assertNull(actual: params.autoRenewAccount)
+    assertNull(actual: params.adminAuthority)
+    assertNull(actual: params.supplyAuthority)
+    assertNull(actual: params.kycAuthority)
+    assertNull(actual: params.freezeAuthority)
+    assertNull(actual: params.wipeAuthority)
+    assertNull(actual: params.pauseAuthority)
+    assertNull(actual: params.feeScheduleAuthority)
+    assertNull(actual: params.metadataAuthority)
+}
+
+// Source: the TokenUpdateTransaction unit tests of the Java (TokenUpdateTransactionTest) and Python
+// (token_update_transaction_test.py) SDKs: every value that is set is read back unchanged. The expiration time and the
+// auto-renew period are those of the token creation test above.
+@@testId("token-update-parameters-keep-the-values-they-are-created-with")
+test "token update parameters keep the values they are created with" {
+    // given
+    let authority = DEFAULT(Authority)
+    let account = DEFAULT(AccountId)
+    let metadata = utf8(text: "ipfs://bafkreigh2akiscaildc")
+    let expirationTime = toZonedDateTime(text: "2019-04-01T22:42:22Z")
+    let autoRenewPeriod = toSeconds(value: 36000)
+
+    // when
+    let params = TokenUpdateParams{name: "USD Coin", symbol: "USDC", treasuryAccountId: account, tokenMemo: "memo",
+            metadata: metadata, expirationTime: expirationTime, autoRenewPeriod: autoRenewPeriod,
+            autoRenewAccount: account, adminAuthority: authority, supplyAuthority: authority, kycAuthority: authority,
+            freezeAuthority: authority, wipeAuthority: authority, pauseAuthority: authority,
+            feeScheduleAuthority: authority, metadataAuthority: authority}
+
+    // then
+    assertEquals(expected: "USD Coin", actual: params.name)
+    assertEquals(expected: "USDC", actual: params.symbol)
+    assertEquals(expected: account, actual: params.treasuryAccountId)
+    assertEquals(expected: "memo", actual: params.tokenMemo)
+    assertEquals(expected: metadata, actual: params.metadata)
+    assertEquals(expected: expirationTime, actual: params.expirationTime)
+    assertEquals(expected: autoRenewPeriod, actual: params.autoRenewPeriod)
+    assertEquals(expected: account, actual: params.autoRenewAccount)
+    assertEquals(expected: authority, actual: params.adminAuthority)
+    assertEquals(expected: authority, actual: params.supplyAuthority)
+    assertEquals(expected: authority, actual: params.kycAuthority)
+    assertEquals(expected: authority, actual: params.freezeAuthority)
+    assertEquals(expected: authority, actual: params.wipeAuthority)
+    assertEquals(expected: authority, actual: params.pauseAuthority)
+    assertEquals(expected: authority, actual: params.feeScheduleAuthority)
+    assertEquals(expected: authority, actual: params.metadataAuthority)
+}
+
 ```
 
 ## Questions & Comments
@@ -256,6 +403,10 @@ test "a finite token rejects a max supply of 0" {
   [ADR-0004](../../docs/adr/0004-authority-authorization-sum-type.md) and [`authority.md`](../base/authority.md).
 - Open option: simple single-key convenience overloads taking a `PublicKey` directly could be added later if the
   enterprise layer wants extra ergonomics for the common single-signer case.
+
+- **Custom fees are missing (HIP-18).** `TokenCreateParams` has no custom fees, and there is no method to update the
+  fee schedule, although both have a `feeScheduleAuthority`. They are blocked on the write-side custom-fee model of
+  the consensus node client; add them when it exists.
 
 We need better "annotation" support to define ranges of params. For example:
 

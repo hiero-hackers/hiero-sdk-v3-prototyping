@@ -7,6 +7,20 @@ minting NFTs with metadata, burning, transfers and lookups. An NFT type is ident
 (shard.realm.num), accounts by an `AccountId`. An individual NFT is identified by its type plus its serial number.
 NFT metadata is an opaque byte payload.
 
+An NFT type is managed with the authorities it was created with: `updateNftType` and `deleteNftType` need the admin
+authority, `freezeNft` and `unfreezeNft` the freeze authority, `grantNftKyc` and `revokeNftKyc` the KYC authority,
+`pauseNftType` and `unpauseNftType` the pause authority, `wipeNfts` the wipe authority, and `updateNftMetadata` the
+metadata authority (HIP-657).
+
+`airdropNfts` sends NFTs to an account even if it is not associated with the type: they are transferred at once if the
+account can take them, otherwise they wait until the receiver claims them (`AirdropService`). `rejectNfts` sends NFTs
+back to the treasury of their type; `rejectNftsAndDissociate` also removes the association.
+
+`rule:nft-reject-and-dissociate` `rejectNftsAndDissociate` submits a `TokenRejectTransaction` of the given NFTs of the
+operator account, and after it has succeeded a `TokenDissociateTransaction` of their type. The dissociation succeeds
+only if the operator account holds no further NFT of the type. The two transactions are not atomic: if the
+dissociation fails, the NFTs stay rejected.
+
 ## API Schema
 
 ```
@@ -62,6 +76,33 @@ NftTypeCreateParams {
     @@immutable @@nullable metadataAuthority: Authority
 }
 
+// The changes of an NFT type: every value that is set replaces the current one, every value that is absent stays as
+// it is. An authority can only be replaced if the type was created with one.
+@@finalType
+NftTypeUpdateParams {
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxTokenNameUtf8Bytes") name: string
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxSymbolUtf8Bytes") symbol: string
+    // The new treasury; the old and the new treasury must sign.
+    @@immutable @@nullable treasuryAccountId: AccountId
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") tokenMemo: string
+    @@immutable @@nullable @@configuredByNetwork(100, "tokens.maxMetadataBytes") metadata: bytes
+    // A later expiration time; it cannot be earlier than the current one.
+    @@immutable @@nullable expirationTime: zonedDateTime
+    @@immutable @@nullable autoRenewPeriod: seconds
+    // The new account that pays for the renewal; it must sign.
+    @@immutable @@nullable autoRenewAccount: AccountId
+
+    // The new authorities; each must sign.
+    @@immutable @@nullable adminAuthority: Authority
+    @@immutable @@nullable supplyAuthority: Authority
+    @@immutable @@nullable kycAuthority: Authority
+    @@immutable @@nullable freezeAuthority: Authority
+    @@immutable @@nullable wipeAuthority: Authority
+    @@immutable @@nullable pauseAuthority: Authority
+    @@immutable @@nullable feeScheduleAuthority: Authority
+    @@immutable @@nullable metadataAuthority: Authority
+}
+
 NftService {
 
     // Create a new NFT type (collection); returns the metadata of the new type, including its token id.
@@ -112,6 +153,52 @@ NftService {
 
     @@throws(service-error) void transferNfts(nfts: set<Nft>, fromAccountId: AccountId, toAccountId: AccountId)
 
+    // Change the NFT type (requires the admin authority)
+    @@throws(service-error) void updateNftType(tokenId: Address, params: NftTypeUpdateParams)
+
+    // Delete the NFT type (requires the admin authority); the NFTs stay but can no longer be used
+    @@throws(service-error) void deleteNftType(tokenId: Address)
+
+    // Replace the metadata of single NFTs (requires the metadata authority, HIP-657)
+    @@throws(service-error) void updateNftMetadata(tokenId: Address,
+            @@minSize(1) @@configuredByNetwork(10, "tokens.nfts.maxBatchSizeUpdate") serialNumbers: set<int64>,
+            @@configuredByNetwork(100, "tokens.nfts.maxMetadataBytes") metadata: bytes)
+
+    // Freeze the NFT type for an account, which can then neither send nor receive its NFTs (requires the freeze
+    // authority)
+    @@throws(service-error) void freezeNft(tokenId: Address, accountId: AccountId)
+
+    // Unfreeze the NFT type for an account (requires the freeze authority)
+    @@throws(service-error) void unfreezeNft(tokenId: Address, accountId: AccountId)
+
+    // Grant KYC of the NFT type to an account (requires the KYC authority)
+    @@throws(service-error) void grantNftKyc(tokenId: Address, accountId: AccountId)
+
+    // Revoke KYC of the NFT type from an account (requires the KYC authority)
+    @@throws(service-error) void revokeNftKyc(tokenId: Address, accountId: AccountId)
+
+    // Pause the NFT type: nobody can use its NFTs until it is unpaused (requires the pause authority)
+    @@throws(service-error) void pauseNftType(tokenId: Address)
+
+    // Unpause the NFT type (requires the pause authority)
+    @@throws(service-error) void unpauseNftType(tokenId: Address)
+
+    // Remove NFTs from an account other than the treasury (requires the wipe authority)
+    @@throws(service-error) void wipeNfts(tokenId: Address, accountId: AccountId,
+            @@minSize(1) @@configuredByNetwork(10, "tokens.nfts.maxBatchSizeWipe") serialNumbers: set<int64>)
+
+    // Send NFTs of the operator account to an account whether or not it is associated with the type; they wait for
+    // the receiver to claim them if it cannot take them at once
+    @@throws(service-error) void airdropNfts(tokenId: Address, @@minSize(1) serialNumbers: set<int64>, toAccountId: AccountId)
+
+    // Send NFTs of the operator account back to the treasury of their type
+    @@throws(service-error) void rejectNfts(tokenId: Address,
+            @@minSize(1) @@configuredByNetwork(10, "ledger.tokenRejects.maxLen") serialNumbers: set<int64>)
+
+    // Send NFTs of the operator account back to the treasury of their type and remove the association
+    @@throws(service-error) void rejectNftsAndDissociate(tokenId: Address,
+            @@minSize(1) @@configuredByNetwork(10, "ledger.tokenRejects.maxLen") serialNumbers: set<int64>)
+
     // Return all known NFT types (collections)
     @@throws(service-error) Page<NftMetadata> findAllTypes()
 
@@ -148,11 +235,14 @@ NftService createService(session: Session)
 ```
 // The parameters of an NFT type with only the required name and symbol.
 instance NftTypeCreateParams = NftTypeCreateParams{name: "Nft Tokens", symbol: "NT"}
+
+// The changes of an NFT type that change nothing.
+instance NftTypeUpdateParams = NftTypeUpdateParams{}
 ```
 
 ## Testing
 
-Tests of `NftTypeCreateParams`. The methods of `NftService` talk to the network and are not unit-tested here. A
+Tests of `NftTypeCreateParams` and `NftTypeUpdateParams`. The methods of `NftService` talk to the network and are not unit-tested here. A
 value that violates a validation annotation (`@@min`) is rejected with `invalid-argument-error`; the lengths of name,
 symbol, memo and metadata are limited by the network, not by the SDK (`@@configuredByNetwork`).
 
@@ -266,6 +356,69 @@ test "a finite NFT type rejects a max supply of 0" {
     NftTypeCreateParams{name: "Nft Tokens", symbol: "NT", supplyType: TokenSupplyType.FINITE, maxSupply: 0}
 }
 
+// Source: this spec (NftTypeUpdateParams: "every value that is absent stays as it is").
+@@testId("nft-type-update-parameters-without-values-change-nothing")
+test "NFT type update parameters without values change nothing" {
+    // when
+    let params = DEFAULT(NftTypeUpdateParams)
+
+    // then
+    assertNull(actual: params.name)
+    assertNull(actual: params.symbol)
+    assertNull(actual: params.treasuryAccountId)
+    assertNull(actual: params.tokenMemo)
+    assertNull(actual: params.metadata)
+    assertNull(actual: params.expirationTime)
+    assertNull(actual: params.autoRenewPeriod)
+    assertNull(actual: params.autoRenewAccount)
+    assertNull(actual: params.adminAuthority)
+    assertNull(actual: params.supplyAuthority)
+    assertNull(actual: params.kycAuthority)
+    assertNull(actual: params.freezeAuthority)
+    assertNull(actual: params.wipeAuthority)
+    assertNull(actual: params.pauseAuthority)
+    assertNull(actual: params.feeScheduleAuthority)
+    assertNull(actual: params.metadataAuthority)
+}
+
+// Source: the TokenUpdateTransaction unit tests of the Java (TokenUpdateTransactionTest) and Python
+// (token_update_transaction_test.py) SDKs: every value that is set is read back unchanged. The expiration time and the
+// auto-renew period are those of the NFT type creation test above.
+@@testId("nft-type-update-parameters-keep-the-values-they-are-created-with")
+test "NFT type update parameters keep the values they are created with" {
+    // given
+    let authority = DEFAULT(Authority)
+    let account = DEFAULT(AccountId)
+    let metadata = utf8(text: "ipfs://bafkreigh2akiscaildc")
+    let expirationTime = toZonedDateTime(text: "2019-04-01T22:42:22Z")
+    let autoRenewPeriod = toSeconds(value: 36000)
+
+    // when
+    let params = NftTypeUpdateParams{name: "Nft Tokens", symbol: "NT", treasuryAccountId: account,
+            tokenMemo: "memo", metadata: metadata, expirationTime: expirationTime, autoRenewPeriod: autoRenewPeriod,
+            autoRenewAccount: account, adminAuthority: authority, supplyAuthority: authority, kycAuthority: authority,
+            freezeAuthority: authority, wipeAuthority: authority, pauseAuthority: authority,
+            feeScheduleAuthority: authority, metadataAuthority: authority}
+
+    // then
+    assertEquals(expected: "Nft Tokens", actual: params.name)
+    assertEquals(expected: "NT", actual: params.symbol)
+    assertEquals(expected: account, actual: params.treasuryAccountId)
+    assertEquals(expected: "memo", actual: params.tokenMemo)
+    assertEquals(expected: metadata, actual: params.metadata)
+    assertEquals(expected: expirationTime, actual: params.expirationTime)
+    assertEquals(expected: autoRenewPeriod, actual: params.autoRenewPeriod)
+    assertEquals(expected: account, actual: params.autoRenewAccount)
+    assertEquals(expected: authority, actual: params.adminAuthority)
+    assertEquals(expected: authority, actual: params.supplyAuthority)
+    assertEquals(expected: authority, actual: params.kycAuthority)
+    assertEquals(expected: authority, actual: params.freezeAuthority)
+    assertEquals(expected: authority, actual: params.wipeAuthority)
+    assertEquals(expected: authority, actual: params.pauseAuthority)
+    assertEquals(expected: authority, actual: params.feeScheduleAuthority)
+    assertEquals(expected: authority, actual: params.metadataAuthority)
+}
+
 ```
 
 ## Questions & Comments
@@ -279,6 +432,12 @@ test "a finite NFT type rejects a max supply of 0" {
   serials of one token only, so the Java implementation sends one transaction per NFT type. If one of them fails, the
   NFTs of the earlier types are already burned. Should the method require NFTs of a single type, use an atomic batch
   (HIP-551), or document the partial outcome?
+
+- **Custom fees are missing (HIP-18).** Royalty and fixed fees of an NFT type, and the update of its fee schedule, are
+  blocked on the write-side custom-fee model of the consensus node client; add them when it exists.
+- **`NftTypeUpdateParams` duplicates `TokenUpdateParams`.** The two are equal, as `NftTypeCreateParams` and
+  `TokenCreateParams` are nearly equal. Should the update parameters be one type in a namespace both services
+  import? — open
 
 We should have immutable data objects as input params for the "create" methods.
 That would allow full flexibility and we only need 1 method with such data object + a hand full of convenience methods.

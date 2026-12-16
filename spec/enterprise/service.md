@@ -4,8 +4,9 @@
 
 The enterprise service layer sits on top of the low-level consensus node and Mirror Node APIs and makes common tasks
 easy to perform and to integrate into enterprise applications and frameworks. Every concrete service
-(`AccountService`, `FungibleTokenService`, `NftService`, `TopicService`, `FileService`, `SmartContractService`) is
-created from a `Session`.
+(`AccountService`, `AllowanceService`, `StakingService`, `FungibleTokenService`, `NftService`, `AirdropService`,
+`TopicService`, `FileService`, `SmartContractService`, `ScheduleService`, `BatchService`) is created from a
+`Session`.
 
 A `Session` bundles what all services of one workflow share:
 
@@ -33,9 +34,28 @@ supported yet.
 ## Design Notes
 
 The service layer is a layer on top of the classical SDK functionalities (that exist in V2 and V3). The idea is to
-make it easier to use the SDK and to allow a better integration in enterprise applications. Every concrete service
-(`AccountService`, `FungibleTokenService`, `NftService`, `TopicService`, `FileService`, `SmartContractService`) is
+make it easier to use the SDK and to allow a better integration in enterprise applications. Every concrete service is
 constructed from a `Session` defined in this namespace.
+
+### Conventions of the services
+
+The services follow the same shape, so that a new one fits in:
+
+- **Construction.** A service is created by `createService(session)`; a service with settings also has
+  `createService(session, config)` with a `@@finalType` `…ServiceConfig` (`TopicServiceConfig`,
+  `SmartContractServiceConfig`, `AirdropServiceConfig`). A setting belongs to the service, not to the session, because
+  a framework integration creates a service once and a session per workflow.
+- **Synchronous methods.** Every method blocks until the transaction has reached consensus or the read has returned,
+  and reports every failure as `service-error`. Only live subscriptions are `@@streaming`.
+- **Parameters.** The general form of a create or update method takes an immutable `…CreateParams` or `…UpdateParams`
+  object (every field `@@nullable` for an update: absent means unchanged); a few overloads cover the common cases.
+- **The operator signs.** Every transaction is paid for and signed by the operator of the session only (see the open
+  item below). Methods that move assets of another account do so through an allowance (`AllowanceService`).
+- **Reads come from the Mirror Node** and return its types (`mirrornode.*`), paginated as `Page<$$T>`.
+- **Transactions of the consensus node client** are accepted where the service is about arbitrary transactions
+  (`ScheduleService`, `BatchService`); everywhere else the service builds them.
+- **Behaviour every SDK must implement identically** (splitting into chunks, defaults, several transactions per call)
+  is a `rule:` of the service's description.
 
 ### Why the session must span all services
 

@@ -7,6 +7,15 @@ and reading them. Messages can be read page by page with `getMessages`, fetched 
 with `subscribe`, which keeps delivering new messages as they reach consensus. A topic without a submit authority is
 public, so anyone may submit messages to it; a topic with an admin authority can be updated or deleted later.
 
+`subscribe` with `TopicSubscriptionParams` limits the subscription: it starts with the messages from a point in time
+(also in the past, so older messages are delivered first), ends with the messages up to a point in time, or after a
+number of messages. A subscription without an end keeps delivering until it is cancelled.
+
+`rule:subscription-window` A subscription delivers every message whose consensus timestamp is at or after `startTime`
+and before `endTime`, in the order of their sequence numbers, and ends after `endTime` has passed or after `limit`
+messages. Without `startTime` it starts with the messages that reach consensus after it was opened. For a message in
+several chunks, the consensus timestamp of its last chunk counts.
+
 The service works with whole messages: a message that was submitted in several chunks is one `TopicMessage`, both
 when it is submitted and when it is read. To work with the single chunks, use the mirror node client
 (`mirrornode.topic`).
@@ -102,6 +111,34 @@ TopicCreateParams {
     @@immutable @@nullable autoRenewAccount: AccountId
 }
 
+// The changes of a topic: every value that is set replaces the current one, every value that is absent stays as it
+// is. Requires the admin authority of the topic; a topic without one can only be extended (expirationTime).
+@@finalType
+TopicUpdateParams {
+    // The new admin authority; the old and the new one must sign.
+    @@immutable @@nullable adminAuthority: Authority
+    // The new submit authority.
+    @@immutable @@nullable submitAuthority: Authority
+    @@immutable @@nullable @@configuredByNetwork(100, "hedera.transaction.maxMemoUtf8Bytes") topicMemo: string
+    // A later expiration time; it cannot be earlier than the current one.
+    @@immutable @@nullable expirationTime: zonedDateTime
+    @@immutable @@nullable autoRenewPeriod: seconds
+    // The new account that pays for the renewal; it must sign.
+    @@immutable @@nullable autoRenewAccount: AccountId
+}
+
+// The limits of a subscription to a topic. Nothing is required: without values the subscription delivers every new
+// message until it is cancelled.
+@@finalType
+TopicSubscriptionParams {
+    // Deliver the messages from this point in time on; the moment of subscribing if absent.
+    @@immutable @@nullable startTime: zonedDateTime
+    // Deliver the messages before this point in time, then end; no end if absent.
+    @@immutable @@nullable endTime: zonedDateTime
+    // End after this number of messages; no limit if absent.
+    @@immutable @@nullable @@min(1) limit: int64
+}
+
 // A message of a topic. For a message submitted in several chunks, the sequence number and the consensus timestamp are
 // those of the last chunk.
 @@finalType
@@ -131,6 +168,9 @@ TopicService {
     
     @@throws(service-error) Page<Topic> getAll()
 
+    // Change a topic (requires the topic's admin authority)
+    @@throws(service-error) void updateTopic(topicId: Address, params: TopicUpdateParams)
+
     // Delete a topic (requires the topic's admin authority)
     @@throws(service-error) void deleteTopic(topicId: Address)
 
@@ -145,6 +185,9 @@ TopicService {
     @@throws(service-error) @@nullable TopicMessage getMessageBySequenceNumber(topicId: Address, sequenceNumber: int64)
     
     @@streaming TopicMessage subscribe(topicId: Address)
+
+    // Subscribe to the messages of a topic within the limits of the params.
+    @@streaming TopicMessage subscribe(topicId: Address, params: TopicSubscriptionParams)
 }
 
 // Where submitMessage takes the consensus timestamp of a submitted message from; a receipt does not carry it.
@@ -182,11 +225,18 @@ instance TopicCreateParams = TopicCreateParams{}
 
 // The default settings of the topic service.
 instance TopicServiceConfig = TopicServiceConfig{}
+
+// The changes of a topic that change nothing.
+instance TopicUpdateParams = TopicUpdateParams{}
+
+// A subscription without limits.
+instance TopicSubscriptionParams = TopicSubscriptionParams{}
 ```
 
 ## Testing
 
-Tests of `TopicCreateParams`, `Topic`, `TopicMessage` and `TopicServiceConfig`. The methods of `TopicService` talk to the network and are
+Tests of `TopicCreateParams`, `TopicUpdateParams`, `TopicSubscriptionParams`, `Topic`, `TopicMessage` and
+`TopicServiceConfig`. The methods of `TopicService` talk to the network and are
 not unit-tested here. The length of a memo is limited by the network, not by the SDK (`@@configuredByNetwork`). Points in time
 have millisecond precision, the precision every target language can hold.
 
@@ -365,6 +415,85 @@ test "a chunk size below 1 is rejected" {
     @@expectThrows(invalid-argument-error)
     TopicServiceConfig{maxChunkBytes: -1}
 }
+
+// Source: this spec (TopicUpdateParams: "every value that is absent stays as it is").
+@@testId("topic-update-parameters-without-values-change-nothing")
+test "topic update parameters without values change nothing" {
+    // when
+    let params = DEFAULT(TopicUpdateParams)
+
+    // then
+    assertNull(actual: params.adminAuthority)
+    assertNull(actual: params.submitAuthority)
+    assertNull(actual: params.topicMemo)
+    assertNull(actual: params.expirationTime)
+    assertNull(actual: params.autoRenewPeriod)
+    assertNull(actual: params.autoRenewAccount)
+}
+
+// Source: the TopicUpdateTransaction unit tests of the Java (TopicUpdateTransactionTest) and Python
+// (topic_update_transaction_test.py) SDKs: every value that is set is read back unchanged. The expiration time is
+// the one of the topic tests above (Instant.ofEpochSecond(1554158542), converted exactly to 2019-04-01T22:42:22Z), the
+// auto-renew period the one of the topic creation test (86400 seconds).
+@@testId("topic-update-parameters-keep-the-values-they-are-created-with")
+test "topic update parameters keep the values they are created with" {
+    // given
+    let authority = DEFAULT(Authority)
+    let account = DEFAULT(AccountId)
+    let expirationTime = toZonedDateTime(text: "2019-04-01T22:42:22Z")
+    let autoRenewPeriod = toSeconds(value: 86400)
+
+    // when
+    let params = TopicUpdateParams{adminAuthority: authority, submitAuthority: authority, topicMemo: "memo",
+            expirationTime: expirationTime, autoRenewPeriod: autoRenewPeriod, autoRenewAccount: account}
+
+    // then
+    assertEquals(expected: authority, actual: params.adminAuthority)
+    assertEquals(expected: authority, actual: params.submitAuthority)
+    assertEquals(expected: "memo", actual: params.topicMemo)
+    assertEquals(expected: expirationTime, actual: params.expirationTime)
+    assertEquals(expected: autoRenewPeriod, actual: params.autoRenewPeriod)
+    assertEquals(expected: account, actual: params.autoRenewAccount)
+}
+
+// Source: this spec (TopicSubscriptionParams: "without values the subscription delivers every new message until it is
+// cancelled"; `rule:subscription-window`).
+@@testId("subscription-parameters-without-values-have-no-limits")
+@@rule("subscription-window")
+test "subscription parameters without values have no limits" {
+    // when
+    let params = DEFAULT(TopicSubscriptionParams)
+
+    // then
+    assertNull(actual: params.startTime)
+    assertNull(actual: params.endTime)
+    assertNull(actual: params.limit)
+}
+
+// Source: this spec (TopicSubscriptionParams is a value of its attributes; the V2 TopicMessageQuery has the same three
+// limits: setStartTime, setEndTime, setLimit); the points in time are those of the topic tests above.
+@@testId("subscription-parameters-keep-the-values-they-are-created-with")
+test "subscription parameters keep the values they are created with" {
+    // given
+    let start = toZonedDateTime(text: "2019-04-01T22:42:22Z")
+    let end = toZonedDateTime(text: "2019-04-01T22:45:28Z")
+
+    // when
+    let params = TopicSubscriptionParams{startTime: start, endTime: end, limit: 10}
+
+    // then
+    assertEquals(expected: start, actual: params.startTime)
+    assertEquals(expected: end, actual: params.endTime)
+    assertEquals(expected: 10, actual: params.limit)
+}
+
+// Source: this spec (@@min(1) of limit).
+@@testId("a-subscription-limit-below-1-is-rejected")
+test "a subscription limit below 1 is rejected" {
+    // when / then
+    @@expectThrows(invalid-argument-error)
+    TopicSubscriptionParams{limit: 0}
+}
 ```
 
 ## Questions & Comments
@@ -379,6 +508,14 @@ test "a chunk size below 1 is rejected" {
 - **`getAll` cannot be implemented.** The mirror-node `TopicRepository` has no find-all (see
   [`mirror-node-topic.md`](../mirror-node-client/mirror-node-topic.md)), so the Java implementation fails for it.
   Should `getAll` stay in the API once there is no Mirror Node endpoint that lists topics?
+
+- **Custom fees are missing (HIP-991).** `TopicCreateParams` and `TopicUpdateParams` have no custom fees, fee schedule
+  authority or fee-exempt authorities, and `submitMessage` no custom fee limits. They are blocked on the write-side
+  custom-fee model of the consensus node client; add them when it exists. `Topic` could already carry the fees that the
+  Mirror Node reports (`mirrornode.topic`).
+- **An end time before the start time.** `TopicSubscriptionParams` accepts an `endTime` before its `startTime`, which
+  yields an empty subscription. Should the SDK reject it with `invalid-argument-error` (the meta-language has no
+  annotation that compares two fields)? — open
 
 - **How long does `subscribe` wait for the missing chunks of a message?** A message can stay incomplete for good:
   `submitMessage` stops at the first chunk that fails, and the chunks before it stay in the topic. `subscribe` never
